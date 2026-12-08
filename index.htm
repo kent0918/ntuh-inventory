@@ -1,0 +1,2633 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>汰換案工程庫存管理系統 v6.0</title>
+<style>
+  :root {
+    --primary: #1e293b;
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
+    --danger: #dc2626;
+    --danger-bg: #fef2f2;
+    --warning: #d97706;
+    --success: #16a34a;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --border: #cbd5e1;
+    --text: #0f172a;
+    --muted: #64748b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Microsoft JhengHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    padding-bottom: 40px;
+  }
+  header {
+    background: var(--primary);
+    color: #fff;
+    padding: 14px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+  }
+  header h1 { font-size: 1.15rem; display: flex; align-items: center; gap: 8px; }
+  .btn-header {
+    background: rgba(255,255,255,0.15);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.25);
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+  .btn-header:hover { background: rgba(255,255,255,0.25); }
+
+  .alert-banner {
+    background: var(--danger-bg);
+    border-bottom: 1px solid #fecaca;
+    padding: 10px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: var(--danger);
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+  .btn-alert {
+    background: var(--danger);
+    color: #fff;
+    border: none;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+
+  .tabs {
+    display: flex;
+    background: #fff;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    padding: 0 12px;
+  }
+  .tab-btn {
+    padding: 12px 16px;
+    border: none;
+    background: none;
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    white-space: nowrap;
+    transition: transform 0.15s ease;
+  }
+  .tab-btn.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+  .tab-btn.bump {
+    animation: tabBump 0.32s ease;
+    color: var(--accent);
+  }
+  @keyframes tabBump {
+    0% { transform: scale(1); }
+    45% { transform: scale(1.08); }
+    100% { transform: scale(1); }
+  }
+
+  .container { max-width: 1100px; margin: 16px auto; padding: 0 14px; }
+  .card {
+    background: var(--card);
+    border-radius: 10px;
+    padding: 18px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    border: 1px solid #e2e8f0;
+    margin-bottom: 16px;
+  }
+  .card-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-desc { font-size: 0.88rem; color: var(--muted); margin-bottom: 14px; }
+
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* Filter Pills */
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+    align-items: center;
+  }
+  .pill-btn {
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: #fff;
+    color: #334155;
+    font-weight: 500;
+    transition: all 0.15s;
+  }
+  .pill-btn.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+
+  /* Toolbar & Search */
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .input-box, select {
+    padding: 7px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 0.9rem;
+    background: #fff;
+  }
+  .input-box { flex: 1; min-width: 160px; }
+
+  /* CSV Action Bar */
+  .csv-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    margin-bottom: 10px;
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+  .csv-btn-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .btn-csv {
+    padding: 5px 11px;
+    border-radius: 6px;
+    font-size: 0.83rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #1e293b;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .btn-csv:hover { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  th, td { padding: 10px 8px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+  th { background: #f8fafc; font-weight: 600; color: #475569; white-space: nowrap; }
+  tr.low-stock td { background: #fff1f2; }
+  .badge {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    background: #e2e8f0;
+    color: #334155;
+  }
+  .badge-blue {
+    background: #dbeafe;
+    color: #1d4ed8;
+  }
+  .badge-green {
+    background: #dcfce7;
+    color: #15803d;
+  }
+  .badge-editable {
+    cursor: pointer;
+    border: 1px dashed #94a3b8;
+    transition: all 0.15s;
+  }
+  .badge-editable:hover {
+    background: #dbeafe;
+    color: #1d4ed8;
+    border-color: #2563eb;
+  }
+  .qty-ctrl { display: flex; align-items: center; gap: 4px; }
+  .btn-sm {
+    padding: 3px 8px;
+    border: 1px solid var(--border);
+    background: #fff;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.82rem;
+  }
+  .btn-sm:hover { background: #f1f5f9; }
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    width: 100%;
+  }
+  .btn-primary:hover { background: var(--accent-hover); }
+
+  /* Requisition Header Form */
+  .req-form-box {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+  .req-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .picker-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 5px;
+  }
+  .picker-chip {
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    background: #e2e8f0;
+    color: #334155;
+    border: none;
+    cursor: pointer;
+  }
+  .picker-chip:hover {
+    background: #dbeafe;
+    color: #1d4ed8;
+  }
+
+  /* Requisition History Cards */
+  .req-slip-card {
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+    background: #fff;
+  }
+  .req-slip-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 8px;
+    border-bottom: 1px dashed #e2e8f0;
+    margin-bottom: 8px;
+  }
+  .req-slip-items {
+    font-size: 0.86rem;
+    color: #334155;
+    line-height: 1.6;
+  }
+
+  /* Order Checklist Specific */
+  .order-control-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    margin-bottom: 10px;
+    font-size: 0.88rem;
+  }
+  .checklist-box {
+    max-height: 340px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 10px;
+    margin-bottom: 14px;
+    background: #fff;
+  }
+  .check-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 4px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .check-item:last-child { border-bottom: none; }
+  .check-item:hover { background: #f8fafc; }
+  .check-label {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    flex: 1;
+    cursor: pointer;
+  }
+  .check-label input[type="checkbox"] {
+    width: 17px;
+    height: 17px;
+    margin-top: 3px;
+    cursor: pointer;
+  }
+  .custom-qty-box {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    background: #f8fafc;
+    padding: 4px 8px;
+    border-radius: 6px;
+    border: 1px solid #e2e8f0;
+    white-space: nowrap;
+  }
+  .custom-qty-input {
+    width: 68px;
+    padding: 4px 6px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--accent);
+    text-align: right;
+  }
+  .custom-qty-input:focus {
+    outline: none;
+    border-color: var(--accent);
+    background: #eff6ff;
+  }
+  textarea {
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    font-family: inherit;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    margin-bottom: 12px;
+    background: #f8fafc;
+  }
+
+  /* Spool Tracking */
+  .spool-new-box {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .spool-card {
+    padding: 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    margin-bottom: 10px;
+    background: #fff;
+  }
+  .spool-card.empty-spool {
+    background: #fef2f2;
+    border-color: #fecaca;
+  }
+  .spool-progress-bg {
+    width: 100%;
+    height: 8px;
+    background: #e2e8f0;
+    border-radius: 999px;
+    overflow: hidden;
+    margin: 8px 0;
+  }
+  .spool-progress-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 999px;
+    transition: width 0.25s ease;
+  }
+
+  /* Modal */
+  .modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15,23,42,0.5);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal.open { display: flex; }
+  .modal-content {
+    background: #fff;
+    border-radius: 10px;
+    padding: 20px;
+    max-width: 540px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 10px 25px rgba(15,23,42,0.2);
+  }
+  .form-group { display: flex; flex-direction: column; gap: 4px; }
+  .form-label { font-size: 0.82rem; font-weight: 600; color: #475569; }
+
+  /* Pickup Quick Buttons */
+  .quick-qty-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .quick-qty-btn {
+    padding: 5px 10px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    border-radius: 6px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: #334155;
+    cursor: pointer;
+  }
+  .quick-qty-btn:hover {
+    background: #eff6ff;
+    border-color: #93c5fd;
+    color: #1d4ed8;
+  }
+
+  /* 右下角浮動提示框 (Toast) */
+  #toast-box {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-width: calc(100vw - 40px);
+    pointer-events: none;
+  }
+  .toast-msg {
+    background: #1e293b;
+    color: #fff;
+    padding: 11px 16px;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    font-weight: 500;
+    box-shadow: 0 4px 14px rgba(15,23,42,0.25);
+    border-left: 4px solid #22c55e;
+    animation: toastSlideIn 0.22s ease, toastFadeOut 0.3s ease 1.7s forwards;
+  }
+  @keyframes toastSlideIn {
+    from { transform: translateX(100%); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+  @keyframes toastFadeOut {
+    to { opacity: 0; transform: translateY(6px); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📦 汰換案庫存管理系統 <span style="font-size:0.75rem; background:#334155; padding:2px 6px; border-radius:4px;">v6.0</span></h1>
+  <div style="display:flex; gap:6px;">
+    <button class="btn-header" onclick="openCategoryManagerModal()">管理分類</button>
+    <button class="btn-header" onclick="openBackupModal()">備份 / 匯出</button>
+  </div>
+</header>
+
+<div class="alert-banner" id="low-stock-banner">
+  <span>⚠️ 低於基準量提醒：<strong id="low-stock-count">0</strong> 項材料需叫貨</span>
+  <button class="btn-alert" onclick="switchTab('order')">查看叫貨清單</button>
+</div>
+
+<div class="tabs">
+  <button class="tab-btn active" data-tab="inventory" onclick="switchTab('inventory')">庫存總表</button>
+  <button class="tab-btn" id="batch-tab-btn" data-tab="batch" onclick="switchTab('batch')">📋 批次取貨單 (<span id="batch-count">0</span>)</button>
+  <button class="tab-btn" data-tab="spools" onclick="switchTab('spools')">線軸餘米</button>
+  <button class="tab-btn" data-tab="logs" onclick="switchTab('logs')">進出流水帳</button>
+  <button class="tab-btn" data-tab="order" onclick="switchTab('order')">叫貨清單</button>
+</div>
+
+<div class="container">
+
+  <!-- 1. 庫存總表 -->
+  <div id="tab-inventory" class="tab-panel active">
+    <div class="card">
+      <div class="toolbar">
+        <input type="text" id="inv-search" class="input-box" placeholder="🔍 搜尋材料名稱或規格..." oninput="renderInventory()">
+        <select id="inv-cat-filter" onchange="renderInventory()">
+          <option value="ALL">所有樓層/分類</option>
+        </select>
+        <label style="display:flex; align-items:center; gap:5px; font-size:0.88rem; cursor:pointer;">
+          <input type="checkbox" id="inv-only-low" onchange="renderInventory()"> 只看低於基準量
+        </label>
+        <button class="btn-sm" style="background:#16a34a; color:#fff; border:none; padding:7px 12px; font-weight:600;" onclick="openAddModal()">+ 新增品項</button>
+      </div>
+
+      <div class="csv-bar">
+        <span>💡 點擊「分類標籤」或「編輯」可修改單筆資料；或用 Excel 批次編輯 CSV：</span>
+        <div class="csv-btn-group">
+          <button class="btn-csv" onclick="downloadInventoryCSV()">📥 下載 CSV 編輯</button>
+          <button class="btn-csv" onclick="openCsvUploadModal()">📤 上傳 CSV 匯入</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>分類</th>
+              <th>材料名稱</th>
+              <th>現有庫存</th>
+              <th>基準量</th>
+              <th>快速異動 / 取貨 / 編輯</th>
+            </tr>
+          </thead>
+          <tbody id="inventory-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. 批次取貨單 / 領用單 -->
+  <div id="tab-batch" class="tab-panel">
+    <div class="card">
+      <div class="card-title">📋 批次領料 / 整區施作領用單</div>
+      <div class="card-desc">填寫領用人、日期、施工區域與備註，從「庫存總表」加入材料後，確認合併建立一筆領用單並扣除庫存。</div>
+
+      <!-- 領用單表頭欄位 -->
+      <div class="req-form-box">
+        <div class="req-grid">
+          <div class="form-group">
+            <label class="form-label" for="batch-date">📅 領用日期</label>
+            <input type="date" id="batch-date" class="input-box" style="max-width: 180px;">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="batch-picker">👷 領用人（可點選或自行輸入）</label>
+            <input type="text" id="batch-picker" class="input-box" style="max-width: 180px;" list="picker-datalist" placeholder="例如：春哥、肯特">
+            <div class="picker-chips" id="picker-chips-bar"></div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="batch-area">📍 施工區域（施作地點或單位，可點選或自行輸入）</label>
+            <input type="text" id="batch-area" class="input-box" list="area-datalist" placeholder="例如：ER法醫部、3F檢醫部、14F 護理站">
+            <div class="picker-chips" id="area-chips-bar"></div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="batch-note">📝 施工備註（選填）</label>
+          <input type="text" id="batch-note" class="input-box" placeholder="例如：14F CD區配管與出線盒施作">
+        </div>
+      </div>
+
+      <!-- 待領用材料明細 -->
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <strong style="font-size:0.92rem; color:#334155;">本次領用材料明細</strong>
+        <button type="button" class="btn-sm" style="color:var(--danger);" onclick="clearBatchCart()">清空明細</button>
+      </div>
+      <div id="batch-list" style="border:1px solid #e2e8f0; border-radius:8px; padding:4px 12px; background:#fff; margin-bottom:12px;"></div>
+
+      <button class="btn-primary" onclick="submitBatch()">✅ 確認領料並建立領用單</button>
+    </div>
+
+    <!-- 歷史領用單紀錄 -->
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <div class="card-title">🗂️ 已建立領用單紀錄（整區施作彙整）</div>
+        <button class="btn-sm" onclick="clearRequisitions()">清空領用單</button>
+      </div>
+      <div id="requisition-history-list"></div>
+    </div>
+  </div>
+
+  <!-- 3. 線軸餘米 -->
+  <div id="tab-spools" class="tab-panel">
+    <div class="card">
+      <div class="card-title">🧵 CAT6A / 線軸餘米追蹤</div>
+      <div class="card-desc">管理「全新未拆封線軸」數量與「已拆封線軸」剩餘米數（標準 305M/軸），支援增減米數與用完自動移除。</div>
+
+      <!-- 全新線軸庫存區塊 -->
+      <div class="spool-new-box">
+        <div>
+          <div style="font-weight:700; font-size:0.98rem; color:var(--primary);">📦 全新未拆封線軸數量</div>
+          <div style="font-size:0.82rem; color:var(--muted); margin-top:2px;">可直接輸入修改數量，或點「拆封一軸」自動扣 1 軸並新增至下方餘米追蹤</div>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+          <div class="qty-ctrl">
+            <button type="button" class="btn-sm" style="padding:5px 10px; font-weight:700;" onclick="adjustNewSpools(-1)">-1</button>
+            <input type="number" id="new-spool-count-input" min="0" step="1"
+              style="width:72px; padding:5px 6px; border:1px solid var(--border); border-radius:6px; text-align:center; font-size:1.05rem; font-weight:700; color:var(--accent);"
+              onchange="setNewSpoolsCount(this.value)">
+            <span style="font-weight:600; font-size:0.9rem;">軸</span>
+            <button type="button" class="btn-sm" style="padding:5px 10px; font-weight:700;" onclick="adjustNewSpools(1)">+1</button>
+          </div>
+          <button type="button" class="btn-sm" style="background:var(--accent); color:#fff; border:none; padding:7px 12px; font-weight:600;" onclick="openNewSpoolToActive()">🔪 拆封 1 軸轉入餘米</button>
+        </div>
+      </div>
+
+      <!-- 已拆封線軸控制列 -->
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid #e2e8f0;">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:12px;">
+          <strong style="font-size:0.95rem; color:#334155;">📏 已拆封線軸列表</strong>
+          <label style="display:flex; align-items:center; gap:5px; font-size:0.84rem; color:#475569; cursor:pointer;">
+            <input type="checkbox" id="spool-auto-remove-chk" checked onchange="toggleAutoRemoveEmptySpool(this.checked)">
+            餘米用完（歸 0）時自動消失
+          </label>
+        </div>
+        <button type="button" class="btn-sm" style="background:#16a34a; color:#fff; border:none; padding:6px 12px; font-weight:600;" onclick="addCustomActiveSpool()">+ 手動新增線軸</button>
+      </div>
+
+      <div id="spool-list"></div>
+    </div>
+  </div>
+
+  <!-- 4. 進出流水帳 -->
+  <div id="tab-logs" class="tab-panel">
+    <div class="card">
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;">
+        <div class="card-title" style="margin-bottom:0;">📝 庫存進出流水帳</div>
+        <div style="display:flex; flex-wrap:wrap; gap:6px;">
+          <button class="btn-csv" onclick="downloadLogsCSV('FILTERED')" title="下載目前篩選條件下的流水帳明細">📥 下載目前篩選明細 (CSV)</button>
+          <button class="btn-csv" style="background:#f0fdf4; border-color:#86efac; color:#15803d;" onclick="downloadLogsCSV('INBOUND')" title="只匯出進貨與入庫相關明細清單">📦 下載進貨明細 List (CSV)</button>
+          <button class="btn-sm" style="color:var(--danger);" onclick="clearLogs()">清空紀錄</button>
+        </div>
+      </div>
+
+      <!-- 類型快速切換膠囊（全部 / 僅進貨入庫 / 僅領用扣庫） -->
+      <div class="filter-bar" id="logs-type-bar" style="margin-bottom:10px;">
+        <button type="button" class="pill-btn active" data-log-mode="ALL" onclick="setLogTypeMode('ALL')">全部紀錄</button>
+        <button type="button" class="pill-btn" data-log-mode="INBOUND" onclick="setLogTypeMode('INBOUND')">📦 只看進貨 / 入庫明細</button>
+        <button type="button" class="pill-btn" data-log-mode="OUTBOUND" onclick="setLogTypeMode('OUTBOUND')">📤 只看領用 / 扣庫明細</button>
+      </div>
+
+      <!-- 月份分類與日期期間篩選列 -->
+      <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 12px; margin-bottom:12px; display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+        <div style="display:flex; align-items:center; gap:6px;">
+          <label for="logs-month-select" style="font-size:0.85rem; font-weight:600; color:#334155;">🗓️ 月份分類：</label>
+          <select id="logs-month-select" onchange="onLogsMonthChange()" style="padding:5px 10px; font-size:0.88rem;">
+            <option value="ALL">所有月份</option>
+          </select>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
+          <span style="font-size:0.85rem; font-weight:600; color:#334155;">📅 日期期間：</span>
+          <input type="date" id="logs-date-start" class="input-box" style="padding:4px 8px; font-size:0.86rem; min-width:130px; flex:none;" onchange="onLogsDateRangeChange()">
+          <span style="color:var(--muted);">～</span>
+          <input type="date" id="logs-date-end" class="input-box" style="padding:4px 8px; font-size:0.86rem; min-width:130px; flex:none;" onchange="onLogsDateRangeChange()">
+        </div>
+
+        <input type="text" id="logs-search" class="input-box" placeholder="🔍 搜尋品名、區域或領用人..." style="padding:5px 10px; font-size:0.86rem; min-width:160px;" oninput="renderLogs()">
+
+        <button type="button" class="btn-sm" onclick="resetLogsFilters()">↺ 重設篩選</button>
+      </div>
+
+      <!-- 篩選統計摘要列 -->
+      <div id="logs-summary-bar" style="font-size:0.84rem; color:#475569; margin-bottom:8px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px;"></div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>時間</th><th>類型</th><th>分類 / 品名</th><th>數量變動</th><th>備註（領用單 / 區域 / 領用人）</th></tr>
+          </thead>
+          <tbody id="logs-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. 叫貨清單（分類篩選 + 勾選 + 自訂叫貨數量） -->
+  <div id="tab-order" class="tab-panel">
+    <div class="card">
+      <div class="card-title">📋 低於基準量・自動叫貨清單</div>
+      <div class="card-desc">可依樓層分類篩選、勾選本次要叫貨的材料，並直接在右側輸入框修改「本次叫貨數量」（**叫貨數量以整數為單位**，無條件進位）：</div>
+
+      <!-- 分類篩選按鈕列 -->
+      <div id="order-filter-bar" class="filter-bar"></div>
+
+      <!-- 全選 / 重設建議量 / 計數控制列 -->
+      <div class="order-control-bar">
+        <label style="cursor:pointer; font-weight:600; display:flex; align-items:center; gap:6px;">
+          <input type="checkbox" id="order-select-all" checked onchange="toggleSelectAllOrder(this.checked)">
+          全選 / 取消目前分類
+        </label>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <button class="btn-sm" onclick="resetCustomOrderQtys()" title="將所有自訂數量恢復為系統建議補貨量">↺ 恢復預設建議量</button>
+          <span id="order-selected-count" style="color:var(--accent); font-weight:700;">已選 0 項</span>
+        </div>
+      </div>
+
+      <!-- 可勾選 + 可改數量材料清單 -->
+      <div id="order-checklist-container" class="checklist-box"></div>
+
+      <!-- 即時預覽文字框 -->
+      <textarea id="order-preview-textarea" rows="9" readonly></textarea>
+
+      <button class="btn-primary" id="copy-order-btn" onclick="copyOrderList()">一鍵複製叫貨清單</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- 自訂取貨數量 Modal -->
+<div id="pickup-modal" class="modal" onclick="if(event.target===this) closeModal('pickup-modal')">
+  <div class="modal-content" style="max-width:400px;">
+    <h3 style="margin-bottom:8px;">📦 輸入取貨數量</h3>
+    <input type="hidden" id="pickup-item-id">
+    <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 12px; margin-bottom:12px;">
+      <div style="margin-bottom:4px;">
+        <span class="badge" id="pickup-item-cat"></span>
+        <strong id="pickup-item-name" style="font-size:1rem;"></strong>
+      </div>
+      <div id="pickup-item-stock-info" style="font-size:0.85rem; color:var(--muted);"></div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="pickup-qty-input">本次加入取貨單數量</label>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <input type="number" id="pickup-qty-input" class="input-box" min="0.5" step="0.5"
+          style="font-size:1.15rem; font-weight:700; color:var(--accent); text-align:center;"
+          onkeydown="if(event.key==='Enter') confirmPickupQty()">
+        <span id="pickup-item-unit" style="font-weight:700; font-size:0.95rem;"></span>
+      </div>
+      <div class="quick-qty-grid" id="pickup-quick-btns"></div>
+    </div>
+
+    <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:16px;">
+      <button class="btn-sm" style="padding:7px 14px;" onclick="closeModal('pickup-modal')">取消</button>
+      <button class="btn-primary" style="width:auto; padding:7px 18px;" onclick="confirmPickupQty()">加入取貨單</button>
+    </div>
+  </div>
+</div>
+
+<!-- CSV 上傳匯入 Modal -->
+<div id="csv-upload-modal" class="modal" onclick="if(event.target===this) closeModal('csv-upload-modal')">
+  <div class="modal-content" style="max-width:600px;">
+    <h3 style="margin-bottom:6px;">📤 上傳 CSV 匯入庫存項目</h3>
+    <p style="font-size:0.85rem; color:var(--muted); margin-bottom:10px;">
+      支援 Excel 編輯後儲存的 CSV 檔案（自動辨識 UTF-8 與 Big5 編碼）。<br>
+      欄位順序：<strong>分類, 材料名稱, 現有庫存, 基準量, 單位</strong>
+    </p>
+
+    <div style="background:#f8fafc; border:1px dashed #94a3b8; border-radius:8px; padding:12px; margin-bottom:12px;">
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+        <input type="file" id="csv-file-input" accept=".csv,text/csv" onchange="handleCsvFileSelect(event)" style="font-size:0.88rem;">
+        <button type="button" class="btn-csv" onclick="downloadInventoryCSV()">📥 先下載目前 CSV</button>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:6px; font-size:0.86rem;">
+        <label style="cursor:pointer; display:flex; align-items:center; gap:6px;">
+          <input type="radio" name="csv-import-mode" value="merge" checked onchange="refreshCsvPreview()">
+          <span><strong>更新並新增（建議）</strong>：同「分類＋名稱」更新庫存與基準量，新項目自動加入，保留其餘舊資料</span>
+        </label>
+        <label style="cursor:pointer; display:flex; align-items:center; gap:6px;">
+          <input type="radio" name="csv-import-mode" value="replace" onchange="refreshCsvPreview()">
+          <span><strong>完全覆蓋總表</strong>：清空目前庫存總表，完全以本次上傳的 CSV 內容取代</span>
+        </label>
+      </div>
+    </div>
+
+    <div id="csv-preview-box" style="display:none; margin-bottom:12px;">
+      <div id="csv-preview-summary" style="font-size:0.85rem; font-weight:600; color:var(--accent); margin-bottom:6px;"></div>
+      <div class="table-wrap" style="max-height:200px; border:1px solid #e2e8f0; border-radius:6px;">
+        <table>
+          <thead>
+            <tr><th>狀態</th><th>分類</th><th>材料名稱</th><th>現有庫存</th><th>基準量</th><th>單位</th></tr>
+          </thead>
+          <tbody id="csv-preview-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div style="display:flex; gap:8px; justify-content:flex-end;">
+      <button class="btn-sm" style="padding:7px 14px;" onclick="closeModal('csv-upload-modal')">取消</button>
+      <button class="btn-primary" id="confirm-csv-btn" style="width:auto; padding:7px 18px;" onclick="confirmCsvImport()" disabled>確認匯入</button>
+    </div>
+  </div>
+</div>
+
+<!-- 領用單詳情 / 列印檢視 Modal -->
+<div id="req-detail-modal" class="modal" onclick="if(event.target===this) closeModal('req-detail-modal')">
+  <div class="modal-content" style="max-width:560px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h3>📄 領用單明細</h3>
+      <span class="badge badge-blue" id="req-detail-id"></span>
+    </div>
+    <textarea id="req-detail-text" rows="12" readonly style="background:#fff; font-size:0.9rem;"></textarea>
+    <div style="display:flex; gap:8px; justify-content:flex-end;">
+      <button class="btn-sm" style="padding:7px 14px;" onclick="closeModal('req-detail-modal')">關閉</button>
+      <button class="btn-primary" style="width:auto; padding:7px 16px;" onclick="copyReqDetailText()">📋 一鍵複製此領用單</button>
+    </div>
+  </div>
+</div>
+
+<!-- 新增品項 Modal -->
+<div id="add-modal" class="modal">
+  <div class="modal-content">
+    <h3 style="margin-bottom:12px;">新增庫存材料</h3>
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <div class="form-group">
+        <span class="form-label">分類（可直接輸入新分類，或從下方清單選取）</span>
+        <input type="text" id="new-cat" class="input-box" list="category-datalist" placeholder="例如：14F CD、15F AB、五金耗材">
+      </div>
+      <div class="form-group">
+        <span class="form-label">材料名稱</span>
+        <input type="text" id="new-name" class="input-box" placeholder="例如：EMT管(E25)">
+      </div>
+      <div style="display:flex; gap:8px;">
+        <input type="number" id="new-cur" class="input-box" placeholder="現有數量" step="0.5">
+        <input type="number" id="new-min" class="input-box" placeholder="基準量" step="0.5">
+        <input type="text" id="new-unit" class="input-box" placeholder="單位（隻/個/捲）" style="width:100px;">
+      </div>
+      <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:8px;">
+        <button class="btn-sm" onclick="closeModal('add-modal')">取消</button>
+        <button class="btn-primary" style="width:auto; padding:7px 16px;" onclick="addNewItem()">儲存新增</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 編輯單筆材料（含修改分類） Modal -->
+<div id="edit-modal" class="modal">
+  <div class="modal-content">
+    <h3 style="margin-bottom:12px;">✏️ 修改材料資訊與分類</h3>
+    <input type="hidden" id="edit-id">
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <div class="form-group">
+        <span class="form-label">所屬分類（可手動修改為任意分類名稱，或選擇現有分類）</span>
+        <input type="text" id="edit-cat" class="input-box" list="category-datalist" placeholder="輸入或選擇分類">
+      </div>
+      <div class="form-group">
+        <span class="form-label">材料名稱</span>
+        <input type="text" id="edit-name" class="input-box" placeholder="材料名稱">
+      </div>
+      <div style="display:flex; gap:8px;">
+        <div class="form-group" style="flex:1;">
+          <span class="form-label">現有庫存</span>
+          <input type="number" id="edit-cur" class="input-box" step="0.5">
+        </div>
+        <div class="form-group" style="flex:1;">
+          <span class="form-label">基準量</span>
+          <input type="number" id="edit-min" class="input-box" step="0.5">
+        </div>
+        <div class="form-group" style="width:100px;">
+          <span class="form-label">單位</span>
+          <input type="text" id="edit-unit" class="input-box">
+        </div>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px;">
+        <button class="btn-sm" style="color:var(--danger); border-color:#fecaca; background:#fef2f2;" onclick="deleteCurrentEditItem()">🗑️ 刪除此品項</button>
+        <div style="display:flex; gap:8px;">
+          <button class="btn-sm" onclick="closeModal('edit-modal')">取消</button>
+          <button class="btn-primary" style="width:auto; padding:7px 16px;" onclick="saveEditItem()">儲存修改</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 批次管理 / 重新命名分類 Modal -->
+<div id="cat-manager-modal" class="modal">
+  <div class="modal-content">
+    <h3 style="margin-bottom:6px;">🏷️ 分類名稱批次管理</h3>
+    <p style="font-size:0.84rem; color:var(--muted); margin-bottom:12px;">可將整個分類一次改名（例如將「15北」改為「15F 北區」），該分類下的所有材料會自動同步更新：</p>
+    <div id="cat-manager-list" style="max-height:280px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; margin-bottom:12px;"></div>
+    <div style="display:flex; justify-content:flex-end;">
+      <button class="btn-sm" onclick="closeModal('cat-manager-modal')">完成關閉</button>
+    </div>
+  </div>
+</div>
+
+<!-- 備份 / 匯出 Modal -->
+<div id="backup-modal" class="modal">
+  <div class="modal-content">
+    <h3 style="margin-bottom:8px;">備份 / 匯入資料 (JSON)</h3>
+    <p style="font-size:0.85rem; color:var(--muted); margin-bottom:10px;">可複製下方 JSON 保存，或貼上舊版 JSON 覆蓋還原：</p>
+    <textarea id="backup-json" rows="7"></textarea>
+    <div style="display:flex; gap:8px; justify-content:flex-end;">
+      <button class="btn-sm" onclick="closeModal('backup-modal')">關閉</button>
+      <button class="btn-sm" onclick="copyBackup()">複製備份</button>
+      <button class="btn-primary" style="width:auto; padding:7px 14px;" onclick="restoreBackup()">匯入覆蓋</button>
+    </div>
+  </div>
+</div>
+
+<datalist id="category-datalist"></datalist>
+<datalist id="picker-datalist"></datalist>
+<datalist id="area-datalist"></datalist>
+<div id="toast-box"></div>
+
+<script>
+const STORAGE_KEY = 'ntuh_replacement_inventory_v5';
+
+// 預設初始資料（完整保留 14F CD、14F AB、15F AB、15北 46 項材料）
+const DEFAULT_ITEMS = [
+  // 14F CD
+  { id: 'c1', category: '14F CD', name: 'EMT管(E25)', current: 18, min: 100, unit: '隻' },
+  { id: 'c2', category: '14F CD', name: '直接頭(管接)', current: 150, min: 230, unit: '個' },
+  { id: 'c3', category: '14F CD', name: '盒接頭', current: 76, min: 250, unit: '個' },
+  { id: 'c4', category: '14F CD', name: '大月灣90度', current: 41, min: 50, unit: '個' },
+  { id: 'c5', category: '14F CD', name: '45度灣', current: 42, min: 200, unit: '個' },
+  { id: 'c6', category: '14F CD', name: 'S灣', current: 44, min: 50, unit: '個' },
+  { id: 'c7', category: '14F CD', name: '金屬軟管包覆', current: 1, min: 6, unit: '捲' },
+  { id: 'c8', category: '14F CD', name: '牙圈', current: 196, min: 250, unit: '個' },
+  { id: 'c9', category: '14F CD', name: '金屬軟管盒接', current: 93, min: 100, unit: '個' },
+  { id: 'c10', category: '14F CD', name: '金屬軟管轉接', current: 149, min: 250, unit: '個' },
+  { id: 'c11', category: '14F CD', name: 'BOX雙聯', current: 15, min: 50, unit: '個' },
+  { id: 'c12', category: '14F CD', name: '六分葫蘆吊', current: 88, min: 200, unit: '個' },
+  { id: 'c13', category: '14F CD', name: '六分P夾', current: 51, min: 100, unit: '個' },
+  { id: 'c14', category: '14F CD', name: '三分凸緣螺母', current: 5, min: 500, unit: '個' },
+  { id: 'c15', category: '14F CD', name: '牙條直接', current: 28, min: 50, unit: '個' },
+  { id: 'c16', category: '14F CD', name: '雙連盲蓋(歐風)', current: 40, min: 50, unit: '片' },
+  { id: 'c17', category: '14F CD', name: '單連盲蓋(歐風)', current: 0, min: 50, unit: '片' },
+  { id: 'c18', category: '14F CD', name: '新式三片式NK釘', current: 0, min: 1, unit: '盒' },
+  { id: 'c19', category: '14F CD', name: '單聯鋁盒無孔', current: 0, min: 30, unit: '個' },
+  { id: 'c20', category: '14F CD', name: '斬斷螺絲', current: 490, min: 500, unit: '顆' },
+  { id: 'c21', category: '14F CD', name: '矽利康', current: 2, min: 3, unit: '隻' },
+  { id: 'c22', category: '14F CD', name: 'SD-4545乳白', current: 4, min: 10, unit: '隻' },
+  { id: 'c23', category: '14F CD', name: 'ARD-90鋁製', current: 9, min: 10, unit: '隻' },
+  { id: 'c24', category: '14F CD', name: 'ARD-120鋁製(9~18條)', current: 7, min: 10, unit: '隻' },
+  // 14F AB
+  { id: 'a1', category: '14F AB', name: 'EMT管(E31)', current: 4, min: 60, unit: '隻' },
+  { id: 'a2', category: '14F AB', name: '盒接頭', current: 143, min: 200, unit: '個' },
+  { id: 'a3', category: '14F AB', name: '大月灣/90度', current: 37, min: 50, unit: '個' },
+  { id: 'a4', category: '14F AB', name: '45度灣', current: 81, min: 100, unit: '個' },
+  { id: 'a5', category: '14F AB', name: 'S灣', current: 43, min: 50, unit: '個' },
+  { id: 'a6', category: '14F AB', name: '金屬軟管包覆', current: 0.5, min: 5, unit: '捲' },
+  { id: 'a7', category: '14F AB', name: 'BOX雙聯', current: 25, min: 50, unit: '個' },
+  { id: 'a8', category: '14F AB', name: 'BOX雙聯2.0', current: 19, min: 20, unit: '個' },
+  { id: 'a9', category: '14F AB', name: '1吋葫蘆吊', current: 108, min: 200, unit: '個' },
+  // 15F AB
+  { id: 'b1', category: '15F AB', name: 'Panduit CAT6A UTP', current: 0, min: 6, unit: '軸' },
+  { id: 'b2', category: '15F AB', name: 'Panduit CAT6A JACK(白)', current: 0, min: 200, unit: '個' },
+  { id: 'b3', category: '15F AB', name: 'Panduit 單孔面板', current: 0, min: 150, unit: '個' },
+  { id: 'b4', category: '15F AB', name: 'Panduit 雙孔面板', current: 10, min: 80, unit: '個' },
+  { id: 'b5', category: '15F AB', name: 'Panduit 三孔面板', current: 9, min: 20, unit: '個' },
+  { id: 'b6', category: '15F AB', name: 'Panduit DVO單', current: 0, min: 20, unit: '個' },
+  { id: 'b7', category: '15F AB', name: 'Panduit DVO雙', current: 3, min: 50, unit: '個' },
+  { id: 'b8', category: '15F AB', name: 'Panduit CAT6A 28AWG 3M跳線', current: 29, min: 50, unit: '條' },
+  { id: 'b9', category: '15F AB', name: 'Panduit CAT6A 28AWG 5M跳線', current: 7, min: 10, unit: '條' },
+  { id: 'b10', category: '15F AB', name: 'Panduit Panel空架', current: 0, min: 10, unit: '隻' },
+  // 15北
+  { id: 'n1', category: '15北', name: '單孔DVO', current: 4, min: 5, unit: '個' },
+  { id: 'n2', category: '15北', name: '雙孔DVO', current: 5, min: 9, unit: '個' },
+  { id: 'n3', category: '15北', name: '雙孔面板', current: 15, min: 30, unit: '個' }
+];
+
+const DEFAULT_PICKERS = ['春哥', '肯特'];
+
+let state = {
+  items: [],
+  logs: [],
+  newSpools: 2,
+  autoRemoveEmptySpool: true,
+  spools: [
+    { id: 'sp1', label: '15F AB #1 軸 (CAT6A)', remain: 185, total: 305 },
+    { id: 'sp2', label: '15F AB #2 軸 (CAT6A)', remain: 305, total: 305 }
+  ],
+  pickers: [...DEFAULT_PICKERS],
+  areas: [],
+  requisitions: []
+};
+
+let batchCart = {}; // { itemId: qty }
+let currentOrderCategory = 'ALL';
+let selectedOrderIds = new Set();
+let customOrderQtys = {}; // { itemId: 自訂叫貨數量 }
+let orderInitialized = false;
+let parsedCsvRows = [];
+
+function getTodayStr() {
+  const d = new Date();
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+function showToast(text) {
+  const box = document.getElementById('toast-box');
+  if (!box) return;
+  const msg = document.createElement('div');
+  msg.className = 'toast-msg';
+  msg.textContent = text;
+  box.appendChild(msg);
+  setTimeout(() => msg.remove(), 2200);
+}
+
+function loadState() {
+  const saved = localStorage.getItem(STORAGE_KEY)
+    || localStorage.getItem('ntuh_replacement_inventory_v4')
+    || localStorage.getItem('ntuh_replacement_inventory_v3');
+  if (saved) {
+    try {
+      const parsed = JSON.parse(saved);
+      if (parsed.items && parsed.items.length) state.items = parsed.items;
+      else state.items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+
+      if (Array.isArray(parsed.logs)) state.logs = parsed.logs;
+      if (typeof parsed.newSpools === 'number' && !isNaN(parsed.newSpools)) state.newSpools = Math.max(0, parsed.newSpools);
+      if (typeof parsed.autoRemoveEmptySpool === 'boolean') state.autoRemoveEmptySpool = parsed.autoRemoveEmptySpool;
+      if (Array.isArray(parsed.spools)) state.spools = parsed.spools;
+      if (Array.isArray(parsed.pickers) && parsed.pickers.length) state.pickers = parsed.pickers;
+      else state.pickers = [...DEFAULT_PICKERS];
+      if (Array.isArray(parsed.areas)) state.areas = parsed.areas;
+      else state.areas = [];
+      if (Array.isArray(parsed.requisitions)) state.requisitions = parsed.requisitions;
+      else state.requisitions = [];
+      // 若尚未建立施工區域常用清單，自動從既有領用單紀錄彙整歷史施工區域
+      if (state.areas.length === 0 && state.requisitions.length > 0) {
+        state.areas = [...new Set(state.requisitions.map(r => (r.area || '').trim()).filter(Boolean))];
+      }
+    } catch (e) {
+      state.items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+    }
+  } else {
+    state.items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+  }
+  saveState();
+}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  updateLowStockBanner();
+  updateCategoryDatalist();
+  updatePickerDatalist();
+  updateAreaDatalist();
+}
+
+function updateCategoryDatalist() {
+  const cats = [...new Set(state.items.map(i => i.category))];
+  const dl = document.getElementById('category-datalist');
+  if (dl) {
+    dl.innerHTML = cats.map(c => `<option value="${c}">`).join('');
+  }
+}
+
+function updatePickerDatalist() {
+  const pickers = state.pickers || DEFAULT_PICKERS;
+  const dl = document.getElementById('picker-datalist');
+  if (dl) {
+    dl.innerHTML = pickers.map(p => `<option value="${p}">`).join('');
+  }
+  const chipsBar = document.getElementById('picker-chips-bar');
+  if (chipsBar) {
+    chipsBar.innerHTML = pickers.map(p =>
+      `<button type="button" class="picker-chip" onclick="selectPickerName('${p.replace(/'/g, "\\'")}')">${p}</button>`
+    ).join('');
+  }
+}
+
+function selectPickerName(name) {
+  document.getElementById('batch-picker').value = name;
+}
+
+function updateAreaDatalist() {
+  const areas = state.areas || [];
+  const dl = document.getElementById('area-datalist');
+  if (dl) {
+    dl.innerHTML = areas.map(a => `<option value="${a}">`).join('');
+  }
+  const chipsBar = document.getElementById('area-chips-bar');
+  if (chipsBar) {
+    chipsBar.innerHTML = areas.map(a =>
+      `<button type="button" class="picker-chip" onclick="selectAreaName('${a.replace(/'/g, "\'")}')">${a}</button>`
+    ).join('');
+  }
+}
+
+function selectAreaName(name) {
+  document.getElementById('batch-area').value = name;
+}
+
+function getLowStockItems() {
+  return state.items.filter(i => Number(i.current) < Number(i.min));
+}
+
+function updateLowStockBanner() {
+  const low = getLowStockItems();
+  document.getElementById('low-stock-count').textContent = low.length;
+  if (!orderInitialized) {
+    selectedOrderIds = new Set(low.map(i => i.id));
+    orderInitialized = true;
+  }
+}
+
+function switchTab(tabName) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + tabName));
+
+  if (tabName === 'inventory') renderInventory();
+  if (tabName === 'batch') renderBatch();
+  if (tabName === 'spools') renderSpools();
+  if (tabName === 'logs') renderLogs();
+  if (tabName === 'order') renderOrderSection();
+}
+
+/* ================= 庫存總表 ================= */
+function renderInventory() {
+  const kw = document.getElementById('inv-search').value.trim().toLowerCase();
+  const catFilter = document.getElementById('inv-cat-filter').value;
+  const onlyLow = document.getElementById('inv-only-low').checked;
+
+  const cats = [...new Set(state.items.map(i => i.category))];
+  const sel = document.getElementById('inv-cat-filter');
+  const prevVal = sel.value;
+  sel.innerHTML = '<option value="ALL">所有樓層/分類</option>' + cats.map(c => `<option value="${c}">${c}</option>`).join('');
+  if (cats.includes(prevVal)) sel.value = prevVal;
+
+  const filtered = state.items.filter(item => {
+    if (catFilter !== 'ALL' && item.category !== catFilter) return false;
+    if (onlyLow && Number(item.current) >= Number(item.min)) return false;
+    if (kw && !item.name.toLowerCase().includes(kw) && !item.category.toLowerCase().includes(kw)) return false;
+    return true;
+  });
+
+  const tbody = document.getElementById('inventory-tbody');
+  tbody.innerHTML = filtered.map(item => {
+    const isLow = Number(item.current) < Number(item.min);
+    const inCartQty = batchCart[item.id] || 0;
+    const pickupBtnText = inCartQty > 0 ? `+ 取貨 (${inCartQty})` : '+ 取貨';
+    return `
+      <tr class="${isLow ? 'low-stock' : ''}">
+        <td>
+          <span class="badge badge-editable" title="點擊修改此材料的分類或名稱" onclick="openEditModal('${item.id}')">${item.category} ✎</span>
+        </td>
+        <td><strong>${item.name}</strong></td>
+        <td style="font-weight:700; color:${isLow ? 'var(--danger)' : 'inherit'};">${item.current} ${item.unit}</td>
+        <td style="color:var(--muted);">${item.min} ${item.unit}</td>
+        <td>
+          <div class="qty-ctrl">
+            <button class="btn-sm" onclick="adjustStock('${item.id}', -1)">-1</button>
+            <button class="btn-sm" onclick="adjustStock('${item.id}', 1)">+1</button>
+            <button class="btn-sm" style="background:#eff6ff; color:#1d4ed8; border-color:#bfdbfe; font-weight:600;" onclick="openPickupModal('${item.id}')">${pickupBtnText}</button>
+            <button class="btn-sm" style="color:#475569;" title="修改分類、品名或基準量" onclick="openEditModal('${item.id}')">編輯</button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function adjustStock(id, delta) {
+  const item = state.items.find(i => i.id === id);
+  if (!item) return;
+  const next = Math.max(0, Number((Number(item.current) + delta).toFixed(2)));
+  const diff = Number((next - Number(item.current)).toFixed(2));
+  if (diff === 0) return;
+  item.current = next;
+  if (item.current < item.min) {
+    selectedOrderIds.add(item.id);
+    delete customOrderQtys[item.id];
+  }
+  addLog(diff > 0 ? '進貨/盤增' : '零星領用', item, diff, '快速微調');
+  saveState();
+  renderInventory();
+}
+
+/* ================= CSV 下載與上傳匯入 ================= */
+function escapeCsvCell(val) {
+  const str = String(val ?? '');
+  if (str.includes(',') || str.includes('"') || str.includes('\n') || str.includes('\r')) {
+    return '"' + str.replace(/"/g, '""') + '"';
+  }
+  return str;
+}
+
+function downloadInventoryCSV() {
+  const headers = ['分類', '材料名稱', '現有庫存', '基準量', '單位'];
+  const rows = state.items.map(item => [
+    escapeCsvCell(item.category),
+    escapeCsvCell(item.name),
+    escapeCsvCell(item.current),
+    escapeCsvCell(item.min),
+    escapeCsvCell(item.unit)
+  ].join(','));
+
+  // 加入 UTF-8 BOM (\uFEFF)，確保 Excel 開啟繁體中文不亂碼
+  const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\r\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `汰換案庫存明細_${getTodayStr().replace(/-/g, '')}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+
+  showToast(`✅ 已下載 CSV 檔案（共 ${state.items.length} 項材料）`);
+}
+
+function openCsvUploadModal() {
+  parsedCsvRows = [];
+  document.getElementById('csv-file-input').value = '';
+  document.getElementById('csv-preview-box').style.display = 'none';
+  document.getElementById('confirm-csv-btn').disabled = true;
+  document.getElementById('csv-upload-modal').classList.add('open');
+}
+
+function parseCsvLines(text) {
+  const rows = [];
+  let row = [];
+  let cell = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    const next = text[i + 1];
+
+    if (inQuotes) {
+      if (ch === '"' && next === '"') {
+        cell += '"';
+        i++;
+      } else if (ch === '"') {
+        inQuotes = false;
+      } else {
+        cell += ch;
+      }
+    } else {
+      if (ch === '"') {
+        inQuotes = true;
+      } else if (ch === ',') {
+        row.push(cell.trim());
+        cell = '';
+      } else if (ch === '\r' && next === '\n') {
+        row.push(cell.trim());
+        rows.push(row);
+        row = [];
+        cell = '';
+        i++;
+      } else if (ch === '\n' || ch === '\r') {
+        row.push(cell.trim());
+        rows.push(row);
+        row = [];
+        cell = '';
+      } else {
+        cell += ch;
+      }
+    }
+  }
+  if (cell.length > 0 || row.length > 0) {
+    row.push(cell.trim());
+    rows.push(row);
+  }
+  return rows.filter(r => r.some(c => c !== ''));
+}
+
+function handleCsvFileSelect(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const buffer = e.target.result;
+    let text = '';
+    try {
+      // 先嘗試嚴格 UTF-8 解碼
+      text = new TextDecoder('utf-8', { fatal: true }).decode(buffer);
+    } catch (err) {
+      // 若為 Excel 預設 Big5 編碼則自動切換 Big5 解碼
+      text = new TextDecoder('big5').decode(buffer);
+    }
+
+    // 去除 BOM
+    text = text.replace(/^\uFEFF/, '');
+    const rawRows = parseCsvLines(text);
+    if (rawRows.length === 0) {
+      alert('CSV 檔案內容為空！');
+      return;
+    }
+
+    // 判斷第一列是否為標題列
+    const firstRow = rawRows[0];
+    const isHeader = firstRow[0].includes('分類') || firstRow[1]?.includes('名稱') || firstRow[1]?.includes('品名');
+    const dataRows = isHeader ? rawRows.slice(1) : rawRows;
+
+    parsedCsvRows = [];
+    dataRows.forEach(cols => {
+      const category = (cols[0] || '').trim();
+      const name = (cols[1] || '').trim();
+      if (!category || !name) return;
+      const curNum = Number(cols[2]);
+      const minNum = Number(cols[3]);
+      const unit = (cols[4] || '個').trim() || '個';
+
+      parsedCsvRows.push({
+        category,
+        name,
+        current: isNaN(curNum) ? 0 : Math.max(0, curNum),
+        min: isNaN(minNum) ? 0 : Math.max(0, minNum),
+        unit
+      });
+    });
+
+    if (parsedCsvRows.length === 0) {
+      alert('找不到有效的材料資料列，請確認 CSV 格式為「分類,材料名稱,現有庫存,基準量,單位」。');
+      return;
+    }
+
+    refreshCsvPreview();
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function refreshCsvPreview() {
+  if (!parsedCsvRows.length) return;
+  const mode = document.querySelector('input[name="csv-import-mode"]:checked').value;
+
+  let updateCount = 0;
+  let newCount = 0;
+
+  const previewHtml = parsedCsvRows.map(row => {
+    const existing = state.items.find(i => i.category === row.category && i.name === row.name);
+    let statusBadge = '';
+    if (mode === 'replace') {
+      statusBadge = '<span class="badge badge-blue">覆蓋匯入</span>';
+      newCount++;
+    } else if (existing) {
+      statusBadge = '<span class="badge badge-green">更新項目</span>';
+      updateCount++;
+    } else {
+      statusBadge = '<span class="badge badge-blue">新增項目</span>';
+      newCount++;
+    }
+    return `
+      <tr>
+        <td>${statusBadge}</td>
+        <td>${row.category}</td>
+        <td><strong>${row.name}</strong></td>
+        <td>${row.current}</td>
+        <td>${row.min}</td>
+        <td>${row.unit}</td>
+      </tr>
+    `;
+  }).join('');
+
+  const summaryText = mode === 'replace'
+    ? `共讀取 ${parsedCsvRows.length} 筆資料（將完全覆蓋原本的 ${state.items.length} 項庫存）`
+    : `共讀取 ${parsedCsvRows.length} 筆資料：預計更新 ${updateCount} 筆、新增 ${newCount} 筆`;
+
+  document.getElementById('csv-preview-summary').textContent = summaryText;
+  document.getElementById('csv-preview-tbody').innerHTML = previewHtml;
+  document.getElementById('csv-preview-box').style.display = 'block';
+  document.getElementById('confirm-csv-btn').disabled = false;
+}
+
+function confirmCsvImport() {
+  if (!parsedCsvRows.length) return;
+  const mode = document.querySelector('input[name="csv-import-mode"]:checked').value;
+
+  if (mode === 'replace') {
+    if (!confirm(`確定要以 CSV 的 ${parsedCsvRows.length} 筆資料完全覆蓋目前庫存總表嗎？`)) return;
+    state.items = parsedCsvRows.map((row, idx) => ({
+      id: 'csv_' + Date.now() + '_' + idx,
+      category: row.category,
+      name: row.name,
+      current: row.current,
+      min: row.min,
+      unit: row.unit
+    }));
+    addLog('CSV覆蓋匯入', { category: '全系統', name: `共 ${parsedCsvRows.length} 項材料`, unit: '' }, 0, '上傳 CSV 覆蓋庫存總表');
+  } else {
+    let updated = 0;
+    let added = 0;
+    parsedCsvRows.forEach((row, idx) => {
+      const existing = state.items.find(i => i.category === row.category && i.name === row.name);
+      if (existing) {
+        existing.current = row.current;
+        existing.min = row.min;
+        existing.unit = row.unit;
+        updated++;
+      } else {
+        state.items.push({
+          id: 'csv_' + Date.now() + '_' + idx,
+          category: row.category,
+          name: row.name,
+          current: row.current,
+          min: row.min,
+          unit: row.unit
+        });
+        added++;
+      }
+    });
+    addLog('CSV批次匯入', { category: '全系統', name: `更新 ${updated} 項 / 新增 ${added} 項`, unit: '' }, 0, '上傳 CSV 同步更新');
+  }
+
+  orderInitialized = false;
+  customOrderQtys = {};
+  saveState();
+  closeModal('csv-upload-modal');
+  renderInventory();
+  showToast(`✅ CSV 匯入完成（共處理 ${parsedCsvRows.length} 筆資料）`);
+}
+
+/* ================= 編輯單筆材料（含修改分類） ================= */
+function openEditModal(id) {
+  const item = state.items.find(i => i.id === id);
+  if (!item) return;
+  updateCategoryDatalist();
+  document.getElementById('edit-id').value = item.id;
+  document.getElementById('edit-cat').value = item.category;
+  document.getElementById('edit-name').value = item.name;
+  document.getElementById('edit-cur').value = item.current;
+  document.getElementById('edit-min').value = item.min;
+  document.getElementById('edit-unit').value = item.unit;
+  document.getElementById('edit-modal').classList.add('open');
+}
+
+function saveEditItem() {
+  const id = document.getElementById('edit-id').value;
+  const item = state.items.find(i => i.id === id);
+  if (!item) return;
+
+  const newCat = document.getElementById('edit-cat').value.trim();
+  const newName = document.getElementById('edit-name').value.trim();
+  const newCur = Number(document.getElementById('edit-cur').value);
+  const newMin = Number(document.getElementById('edit-min').value);
+  const newUnit = document.getElementById('edit-unit').value.trim() || '個';
+
+  if (!newCat || !newName) {
+    alert('分類與材料名稱不可空白！');
+    return;
+  }
+
+  const oldCat = item.category;
+  const oldName = item.name;
+  item.category = newCat;
+  item.name = newName;
+  item.current = isNaN(newCur) ? 0 : Math.max(0, newCur);
+  item.min = isNaN(newMin) ? 0 : Math.max(0, newMin);
+  item.unit = newUnit;
+
+  if (item.current < item.min) {
+    selectedOrderIds.add(item.id);
+  }
+  if (oldCat !== newCat || oldName !== newName) {
+    addLog('修改資料', item, 0, `原：[${oldCat}] ${oldName}`);
+  }
+
+  saveState();
+  closeModal('edit-modal');
+  renderInventory();
+}
+
+function deleteCurrentEditItem() {
+  const id = document.getElementById('edit-id').value;
+  const item = state.items.find(i => i.id === id);
+  if (!item) return;
+  if (!confirm(`確定要刪除「[${item.category}] ${item.name}」嗎？`)) return;
+
+  state.items = state.items.filter(i => i.id !== id);
+  selectedOrderIds.delete(id);
+  delete customOrderQtys[id];
+  delete batchCart[id];
+  updateBatchBadge();
+  saveState();
+  closeModal('edit-modal');
+  renderInventory();
+}
+
+/* ================= 批次管理 / 重新命名分類 ================= */
+function openCategoryManagerModal() {
+  renderCategoryManagerList();
+  document.getElementById('cat-manager-modal').classList.add('open');
+}
+
+function renderCategoryManagerList() {
+  const cats = [...new Set(state.items.map(i => i.category))];
+  const listEl = document.getElementById('cat-manager-list');
+  if (cats.length === 0) {
+    listEl.innerHTML = '<div style="color:var(--muted); text-align:center;">目前無任何分類</div>';
+    return;
+  }
+  listEl.innerHTML = cats.map((cat, idx) => {
+    const count = state.items.filter(i => i.category === cat).length;
+    return `
+      <div style="display:flex; align-items:center; gap:8px; padding:8px; border:1px solid #e2e8f0; border-radius:8px; background:#f8fafc;">
+        <input type="text" id="rename-cat-input-${idx}" class="input-box" value="${cat}" style="min-width:120px;">
+        <span style="font-size:0.82rem; color:var(--muted); white-space:nowrap;">(${count} 項)</span>
+        <button class="btn-sm" style="background:var(--accent); color:#fff; border:none; padding:6px 10px;" onclick="renameCategory('${cat.replace(/'/g, "\\'")}', ${idx})">改名</button>
+      </div>
+    `;
+  }).join('');
+}
+
+function renameCategory(oldCat, idx) {
+  const input = document.getElementById('rename-cat-input-' + idx);
+  const newCat = input.value.trim();
+  if (!newCat) return alert('分類名稱不可為空！');
+  if (newCat === oldCat) return;
+
+  let changedCount = 0;
+  state.items.forEach(item => {
+    if (item.category === oldCat) {
+      item.category = newCat;
+      changedCount++;
+    }
+  });
+
+  if (currentOrderCategory === oldCat) {
+    currentOrderCategory = newCat;
+  }
+
+  saveState();
+  renderCategoryManagerList();
+  renderInventory();
+  if (document.getElementById('tab-order').classList.contains('active')) {
+    renderOrderSection();
+  }
+  alert(`已將「${oldCat}」改名為「${newCat}」（共更新 ${changedCount} 項材料）！`);
+}
+
+/* ================= 批次取貨單 / 領用單 ================= */
+function openPickupModal(id) {
+  const item = state.items.find(i => i.id === id);
+  if (!item) return;
+
+  const curStock = Number(item.current);
+  const inCart = Number(batchCart[id] || 0);
+  const maxRemain = Math.max(0, Number((curStock - inCart).toFixed(2)));
+
+  if (curStock <= 0) {
+    alert(`「[${item.category}] ${item.name}」目前庫存為 0，無法取貨！`);
+    return;
+  }
+  if (maxRemain <= 0) {
+    alert(`「[${item.category}] ${item.name}」目前庫存 ${curStock} ${item.unit}，已全數加入批次取貨單中！`);
+    return;
+  }
+
+  document.getElementById('pickup-item-id').value = id;
+  document.getElementById('pickup-item-cat').textContent = item.category;
+  document.getElementById('pickup-item-name').textContent = item.name;
+  document.getElementById('pickup-item-unit').textContent = item.unit;
+
+  let stockText = `現有庫存：${curStock} ${item.unit}`;
+  if (inCart > 0) {
+    stockText += `（取貨單已有 ${inCart} ${item.unit}，尚可取 ${maxRemain} ${item.unit}）`;
+  }
+  document.getElementById('pickup-item-stock-info').textContent = stockText;
+
+  const defaultQty = maxRemain >= 1 ? 1 : maxRemain;
+  const inputEl = document.getElementById('pickup-qty-input');
+  inputEl.value = defaultQty;
+  inputEl.max = maxRemain;
+
+  const candidates = [1, 2, 5, 10, 20, 50];
+  let btnsHtml = candidates
+    .filter(n => n <= maxRemain)
+    .map(n => `<button type="button" class="quick-qty-btn" onclick="setPickupQty(${n})">${n} ${item.unit}</button>`)
+    .join('');
+  if (maxRemain > 0) {
+    btnsHtml += `<button type="button" class="quick-qty-btn" style="background:#eff6ff; color:#1d4ed8; border-color:#bfdbfe;" onclick="setPickupQty(${maxRemain})">全部 (${maxRemain})</button>`;
+  }
+  document.getElementById('pickup-quick-btns').innerHTML = btnsHtml;
+
+  document.getElementById('pickup-modal').classList.add('open');
+  setTimeout(() => {
+    inputEl.focus();
+    inputEl.select();
+  }, 50);
+}
+
+function setPickupQty(val) {
+  const inputEl = document.getElementById('pickup-qty-input');
+  inputEl.value = val;
+  inputEl.focus();
+}
+
+function confirmPickupQty() {
+  const id = document.getElementById('pickup-item-id').value;
+  const item = state.items.find(i => i.id === id);
+  if (!item) return;
+
+  const qty = Number(document.getElementById('pickup-qty-input').value);
+  if (isNaN(qty) || qty <= 0) {
+    alert('請輸入大於 0 的正確數量！');
+    return;
+  }
+
+  const curStock = Number(item.current);
+  const inCart = Number(batchCart[id] || 0);
+  const maxRemain = Number((curStock - inCart).toFixed(2));
+
+  if (qty > maxRemain) {
+    alert(`超過可取貨上限！\n現有庫存 ${curStock} ${item.unit}，取貨單已有 ${inCart} ${item.unit}，最多還可取 ${maxRemain} ${item.unit}。`);
+    return;
+  }
+
+  batchCart[id] = Number((inCart + qty).toFixed(2));
+
+  updateBatchBadge();
+  closeModal('pickup-modal');
+  renderInventory();
+
+  const tabBtn = document.getElementById('batch-tab-btn');
+  if (tabBtn) {
+    tabBtn.classList.remove('bump');
+    void tabBtn.offsetWidth;
+    tabBtn.classList.add('bump');
+  }
+
+  showToast(`✅ 已加入取貨單：[${item.category}] ${item.name} +${qty} ${item.unit}（累計 ${batchCart[id]} ${item.unit}）`);
+}
+
+
+function clearBatchCart() {
+  if (Object.keys(batchCart).length === 0) return;
+  if (!confirm('確定要清空目前尚未送出的取貨明細嗎？')) return;
+  batchCart = {};
+  updateBatchBadge();
+  renderBatch();
+  renderInventory();
+}
+
+function updateBatchBadge() {
+  const count = Object.keys(batchCart).length;
+  document.getElementById('batch-count').textContent = count;
+}
+
+function updateBatchItemQty(id, val) {
+  const item = state.items.find(i => i.id === id);
+  if (!item) return;
+  const qty = Number(val);
+  if (isNaN(qty) || qty <= 0) {
+    delete batchCart[id];
+    updateBatchBadge();
+    renderBatch();
+    renderInventory();
+    return;
+  }
+  if (qty > Number(item.current)) {
+    alert(`「${item.name}」目前庫存僅有 ${item.current} ${item.unit}，已自動調整為上限值。`);
+    batchCart[id] = Number(item.current);
+    renderBatch();
+  } else {
+    batchCart[id] = qty;
+  }
+}
+
+function renderBatch() {
+  const dateInput = document.getElementById('batch-date');
+  if (dateInput && !dateInput.value) {
+    dateInput.value = getTodayStr();
+  }
+  updatePickerDatalist();
+  updateAreaDatalist();
+
+  const container = document.getElementById('batch-list');
+  const ids = Object.keys(batchCart);
+  if (ids.length === 0) {
+    container.innerHTML = '<div style="color:var(--muted); padding:16px; text-align:center;">目前取貨明細為空，請從「庫存總表」點擊「+ 取貨」。</div>';
+  } else {
+    container.innerHTML = ids.map(id => {
+      const item = state.items.find(i => i.id === id);
+      if (!item) return '';
+      return `
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 0; border-bottom:1px solid #f1f5f9;">
+          <div>
+            <span class="badge">${item.category}</span>
+            <strong>${item.name}</strong>
+            <span style="font-size:0.82rem; color:var(--muted);">（庫存 ${item.current} ${item.unit}）</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:6px; white-space:nowrap;">
+            <input type="number" value="${batchCart[id]}" min="0.5" max="${item.current}" step="0.5"
+              style="width:74px; padding:4px 6px; border:1px solid var(--border); border-radius:5px; text-align:right; font-weight:700; color:var(--accent);"
+              onchange="updateBatchItemQty('${id}', this.value)">
+            <span style="font-size:0.88rem;">${item.unit}</span>
+            <button class="btn-sm" style="color:var(--danger);" onclick="delete batchCart['${id}']; updateBatchBadge(); renderBatch(); renderInventory();">移除</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  renderRequisitionHistory();
+}
+
+function submitBatch() {
+  const ids = Object.keys(batchCart);
+  if (ids.length === 0) return alert('請先加入取貨材料！');
+
+  const reqDate = document.getElementById('batch-date').value || getTodayStr();
+  const picker = document.getElementById('batch-picker').value.trim();
+  const area = document.getElementById('batch-area').value.trim();
+  const note = document.getElementById('batch-note').value.trim();
+
+  if (!picker) {
+    alert('請輸入或選擇「領用人」！');
+    document.getElementById('batch-picker').focus();
+    return;
+  }
+  if (!area) {
+    alert('請輸入或選擇「施工區域」（施作地點或單位）！');
+    document.getElementById('batch-area').focus();
+    return;
+  }
+
+  // 檢查庫存是否充足並整理明細
+  const slipItems = [];
+  for (const id of ids) {
+    const item = state.items.find(i => i.id === id);
+    const qty = Number(batchCart[id]) || 0;
+    if (!item || qty <= 0) continue;
+    if (qty > Number(item.current)) {
+      alert(`「[${item.category}] ${item.name}」領用數量 (${qty}) 超過現有庫存 (${item.current})，請先調整！`);
+      return;
+    }
+    slipItems.push({
+      id: item.id,
+      category: item.category,
+      name: item.name,
+      qty,
+      unit: item.unit
+    });
+  }
+
+  if (slipItems.length === 0) return alert('沒有有效的領用數量！');
+
+  // 產生領用單號
+  const dateCompact = reqDate.replace(/-/g, '');
+  const sameDayCount = (state.requisitions || []).filter(r => r.date === reqDate).length + 1;
+  const slipId = `REQ-${dateCompact}-${String(sameDayCount).padStart(2, '0')}`;
+
+  const logRemark = `[${slipId}] 領用人:${picker}｜區域:${area}${note ? '｜' + note : ''}`;
+
+  // 扣除庫存並寫入流水帳
+  slipItems.forEach(sItem => {
+    const item = state.items.find(i => i.id === sItem.id);
+    if (item) {
+      item.current = Math.max(0, Number((Number(item.current) - sItem.qty).toFixed(2)));
+      if (item.current < item.min) {
+        selectedOrderIds.add(item.id);
+        delete customOrderQtys[item.id];
+      }
+      addLog('領用單扣庫', item, -sItem.qty, logRemark);
+    }
+  });
+
+  // 記憶新領用人與新施工區域
+  if (!state.pickers.includes(picker)) {
+    state.pickers.push(picker);
+  }
+  if (!state.areas) state.areas = [];
+  if (!state.areas.includes(area)) {
+    state.areas.push(area);
+  }
+
+  // 儲存整筆領用單
+  const newSlip = {
+    id: slipId,
+    date: reqDate,
+    picker,
+    area,
+    note,
+    items: slipItems
+  };
+  state.requisitions.unshift(newSlip);
+
+  batchCart = {};
+  document.getElementById('batch-note').value = '';
+  updateBatchBadge();
+  saveState();
+  renderBatch();
+  renderInventory();
+  showToast(`✅ 已建立領用單 ${slipId}（${area} / ${picker}，共 ${slipItems.length} 項）`);
+}
+
+function formatRequisitionText(slip) {
+  let lines = [
+    `【汰換案工程材料領用單】`,
+    `單號：${slip.id}`,
+    `領用日期：${slip.date}`,
+    `施工區域：${slip.area}`,
+    `領用人員：${slip.picker}`
+  ];
+  if (slip.note) lines.push(`施工備註：${slip.note}`);
+  lines.push(`------------------------`);
+  slip.items.forEach((it, idx) => {
+    lines.push(`${idx + 1}. [${it.category}] ${it.name} × ${it.qty} ${it.unit}`);
+  });
+  lines.push(`------------------------`);
+  lines.push(`共計 ${slip.items.length} 項材料`);
+  return lines.join('\n');
+}
+
+function renderRequisitionHistory() {
+  const container = document.getElementById('requisition-history-list');
+  if (!container) return;
+  const list = state.requisitions || [];
+  if (list.length === 0) {
+    container.innerHTML = '<div style="color:var(--muted); text-align:center; padding:16px;">尚無已建立的領用單紀錄。</div>';
+    return;
+  }
+
+  container.innerHTML = list.map((slip, idx) => {
+    const itemsSummary = slip.items.map(it => `${it.name} ×${it.qty}${it.unit}`).join('、');
+    return `
+      <div class="req-slip-card">
+        <div class="req-slip-header">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
+            <span class="badge badge-blue">${slip.id}</span>
+            <strong>📅 ${slip.date}</strong>
+            <span class="badge badge-green">📍 ${slip.area}</span>
+            <span class="badge">👷 ${slip.picker}</span>
+          </div>
+          <div style="display:flex; gap:5px;">
+            <button class="btn-sm" onclick="openReqDetailModal(${idx})">查看明細</button>
+            <button class="btn-sm" style="background:#eff6ff; color:#1d4ed8; border-color:#bfdbfe;" onclick="copySingleRequisition(${idx})">📋 複製單據</button>
+            <button class="btn-sm" style="color:var(--danger);" onclick="deleteRequisition(${idx})">刪除</button>
+          </div>
+        </div>
+        <div class="req-slip-items">
+          <div><strong>領用項目（${slip.items.length} 項）：</strong>${itemsSummary}</div>
+          ${slip.note ? `<div style="color:var(--muted); font-size:0.82rem; margin-top:2px;">備註：${slip.note}</div>` : ''}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function openReqDetailModal(idx) {
+  const slip = state.requisitions[idx];
+  if (!slip) return;
+  document.getElementById('req-detail-id').textContent = slip.id;
+  document.getElementById('req-detail-text').value = formatRequisitionText(slip);
+  document.getElementById('req-detail-modal').classList.add('open');
+}
+
+function copyReqDetailText() {
+  const text = document.getElementById('req-detail-text').value;
+  navigator.clipboard.writeText(text).then(() => {
+    showToast('✅ 已複製領用單內容！');
+  });
+}
+
+function copySingleRequisition(idx) {
+  const slip = state.requisitions[idx];
+  if (!slip) return;
+  navigator.clipboard.writeText(formatRequisitionText(slip)).then(() => {
+    showToast(`✅ 已複製領用單 ${slip.id}！`);
+  });
+}
+
+function deleteRequisition(idx) {
+  const slip = state.requisitions[idx];
+  if (!slip) return;
+  if (!confirm(`確定要刪除領用單「${slip.id}」的紀錄嗎？（註：已扣除的庫存不會自動加回）`)) return;
+  state.requisitions.splice(idx, 1);
+  saveState();
+  renderRequisitionHistory();
+}
+
+function clearRequisitions() {
+  if (!state.requisitions || state.requisitions.length === 0) return;
+  if (!confirm('確定要清空所有歷史領用單紀錄嗎？')) return;
+  state.requisitions = [];
+  saveState();
+  renderRequisitionHistory();
+}
+
+/* ================= 線軸餘米 ================= */
+function renderSpools() {
+  const newInput = document.getElementById('new-spool-count-input');
+  if (newInput) {
+    newInput.value = Number(state.newSpools || 0);
+  }
+  const autoChk = document.getElementById('spool-auto-remove-chk');
+  if (autoChk) {
+    autoChk.checked = state.autoRemoveEmptySpool !== false;
+  }
+
+  const container = document.getElementById('spool-list');
+  if (!state.spools || state.spools.length === 0) {
+    container.innerHTML = '<div style="color:var(--muted); text-align:center; padding:24px; border:1px dashed #cbd5e1; border-radius:8px;">目前無已拆封線軸，可點擊上方「🔪 拆封 1 軸轉入餘米」或「+ 手動新增線軸」。</div>';
+    return;
+  }
+
+  container.innerHTML = state.spools.map((sp, idx) => {
+    const total = Number(sp.total) || 305;
+    const remain = Math.max(0, Number(sp.remain) || 0);
+    const pct = Math.min(100, Math.round((remain / total) * 100));
+    const isEmpty = remain <= 0;
+    const barColor = isEmpty ? 'var(--danger)' : (pct <= 25 ? 'var(--warning)' : 'var(--accent)');
+
+    return `
+      <div class="spool-card ${isEmpty ? 'empty-spool' : ''}">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px;">
+          <div style="display:flex; align-items:center; gap:6px;">
+            <strong style="font-size:0.98rem;">${sp.label}</strong>
+            <button type="button" class="btn-sm" title="修改線軸名稱或總米數" onclick="editSpoolInfo(${idx})">✎ 改名</button>
+          </div>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <span style="font-size:0.9rem; color:var(--muted);">
+              剩餘 <strong style="font-size:1.05rem; color:${isEmpty ? 'var(--danger)' : 'var(--accent)'};">${remain} M</strong> / ${total} M (${pct}%)
+            </span>
+            <button type="button" class="btn-sm" style="color:var(--danger); border-color:#fecaca; background:#fff;" onclick="deleteSpool(${idx})">🗑️ 刪除</button>
+          </div>
+        </div>
+
+        <div class="spool-progress-bg">
+          <div class="spool-progress-fill" style="width:${pct}%; background:${barColor};"></div>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-top:8px;">
+          <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+            <input type="number" id="use-spool-${idx}" placeholder="輸入米數" style="width:105px; padding:5px 8px; border:1px solid var(--border); border-radius:6px;" min="0.5" step="0.5"
+              onkeydown="if(event.key==='Enter') adjustSpoolMeters(${idx}, -1)">
+            <button type="button" class="btn-sm" style="background:#fef2f2; color:#dc2626; border-color:#fecaca; font-weight:600; padding:5px 10px;" onclick="adjustSpoolMeters(${idx}, -1)">➖ 扣除米數</button>
+            <button type="button" class="btn-sm" style="background:#f0fdf4; color:#15803d; border-color:#bbf7d0; font-weight:600; padding:5px 10px;" onclick="adjustSpoolMeters(${idx}, 1)">➕ 增加米數</button>
+          </div>
+          <button type="button" class="btn-sm" style="color:#475569;" onclick="setSpoolExactRemain(${idx})">直接修改餘米</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function setNewSpoolsCount(val) {
+  const num = Number(val);
+  state.newSpools = isNaN(num) ? 0 : Math.max(0, Math.round(num));
+  saveState();
+  renderSpools();
+  showToast(`✅ 全新線軸數量已更新為 ${state.newSpools} 軸`);
+}
+
+function adjustNewSpools(delta) {
+  const cur = Number(state.newSpools || 0);
+  state.newSpools = Math.max(0, cur + delta);
+  saveState();
+  renderSpools();
+}
+
+function openNewSpoolToActive() {
+  const cur = Number(state.newSpools || 0);
+  if (cur <= 0) {
+    alert('目前全新線軸數量為 0 軸，請先增加全新線軸數量，或使用右側「+ 手動新增線軸」。');
+    return;
+  }
+  const nextNum = (state.spools ? state.spools.length : 0) + 1;
+  const label = prompt('請輸入新拆封線軸的名稱／區域標示：', `15F AB #${nextNum} 軸 (CAT6A)`);
+  if (label === null) return;
+  const cleanLabel = label.trim() || `新拆封線軸 #${nextNum} (CAT6A)`;
+
+  state.newSpools = cur - 1;
+  state.spools.push({
+    id: 'sp_' + Date.now(),
+    label: cleanLabel,
+    remain: 305,
+    total: 305
+  });
+  addLog('線軸拆封', { category: '線軸管理', name: cleanLabel, unit: 'M' }, 305, `全新線軸 -1（剩 ${state.newSpools} 軸）`);
+  saveState();
+  renderSpools();
+  showToast(`✅ 已拆封「${cleanLabel}」(305M)，全新線軸剩餘 ${state.newSpools} 軸`);
+}
+
+function addCustomActiveSpool() {
+  const nextNum = (state.spools ? state.spools.length : 0) + 1;
+  const label = prompt('請輸入線軸名稱／區域標示：', `15F AB #${nextNum} 軸 (CAT6A)`);
+  if (label === null) return;
+  const cleanLabel = label.trim() || `線軸 #${nextNum} (CAT6A)`;
+
+  const initMetersStr = prompt('請輸入此軸目前剩餘米數（全新滿軸為 305）：', '305');
+  if (initMetersStr === null) return;
+  const initMeters = Number(initMetersStr);
+  if (isNaN(initMeters) || initMeters <= 0) {
+    alert('請輸入大於 0 的正確米數！');
+    return;
+  }
+  const totalMeters = Math.max(305, initMeters);
+
+  state.spools.push({
+    id: 'sp_' + Date.now(),
+    label: cleanLabel,
+    remain: initMeters,
+    total: totalMeters
+  });
+  addLog('新增線軸', { category: '線軸管理', name: cleanLabel, unit: 'M' }, initMeters, '手動新增餘米追蹤');
+  saveState();
+  renderSpools();
+  showToast(`✅ 已新增線軸「${cleanLabel}」(${initMeters} M)`);
+}
+
+function toggleAutoRemoveEmptySpool(checked) {
+  state.autoRemoveEmptySpool = !!checked;
+  saveState();
+}
+
+function adjustSpoolMeters(idx, sign) {
+  const sp = state.spools[idx];
+  if (!sp) return;
+  const inputEl = document.getElementById('use-spool-' + idx);
+  const val = Number(inputEl.value);
+  if (isNaN(val) || val <= 0) {
+    alert('請先輸入大於 0 的米數！');
+    inputEl.focus();
+    return;
+  }
+
+  const delta = sign * val;
+  const nextRemain = Math.max(0, Number((Number(sp.remain) + delta).toFixed(2)));
+  const actualDiff = Number((nextRemain - Number(sp.remain)).toFixed(2));
+  if (actualDiff === 0 && sign < 0) return;
+
+  sp.remain = nextRemain;
+  if (sp.remain > (Number(sp.total) || 305)) {
+    sp.total = sp.remain;
+  }
+
+  addLog(sign < 0 ? '線軸拉線扣除' : '線軸餘米增加', { category: '線軸管理', name: sp.label, unit: 'M' }, actualDiff, `剩餘 ${sp.remain} M`);
+
+  if (sp.remain <= 0 && state.autoRemoveEmptySpool !== false) {
+    const finishedLabel = sp.label;
+    state.spools.splice(idx, 1);
+    saveState();
+    renderSpools();
+    showToast(`✅「${finishedLabel}」已全數用完並自動消失`);
+    return;
+  }
+
+  saveState();
+  renderSpools();
+  showToast(`${sign < 0 ? '➖ 已扣除' : '➕ 已增加'} ${Math.abs(actualDiff)} M（目前剩餘 ${sp.remain} M）`);
+}
+
+function setSpoolExactRemain(idx) {
+  const sp = state.spools[idx];
+  if (!sp) return;
+  const valStr = prompt(`請直接輸入「${sp.label}」目前實際剩餘米數（輸入 0 代表已用完）：`, String(sp.remain));
+  if (valStr === null) return;
+  const nextVal = Number(valStr);
+  if (isNaN(nextVal) || nextVal < 0) {
+    alert('請輸入 0 或正數！');
+    return;
+  }
+
+  const diff = Number((nextVal - Number(sp.remain)).toFixed(2));
+  sp.remain = nextVal;
+  if (sp.remain > (Number(sp.total) || 305)) {
+    sp.total = sp.remain;
+  }
+
+  if (diff !== 0) {
+    addLog('線軸餘米校正', { category: '線軸管理', name: sp.label, unit: 'M' }, diff, `校正後剩餘 ${sp.remain} M`);
+  }
+
+  if (sp.remain <= 0 && state.autoRemoveEmptySpool !== false) {
+    const finishedLabel = sp.label;
+    state.spools.splice(idx, 1);
+    saveState();
+    renderSpools();
+    showToast(`✅「${finishedLabel}」餘米歸 0 並已自動消失`);
+    return;
+  }
+
+  saveState();
+  renderSpools();
+}
+
+function editSpoolInfo(idx) {
+  const sp = state.spools[idx];
+  if (!sp) return;
+  const newLabel = prompt('修改線軸名稱／區域標示：', sp.label);
+  if (newLabel === null) return;
+  const cleanLabel = newLabel.trim();
+  if (!cleanLabel) return alert('名稱不可為空！');
+  sp.label = cleanLabel;
+  saveState();
+  renderSpools();
+}
+
+function deleteSpool(idx) {
+  const sp = state.spools[idx];
+  if (!sp) return;
+  if (!confirm(`確定要刪除線軸「${sp.label}」（剩餘 ${sp.remain} M）嗎？`)) return;
+  state.spools.splice(idx, 1);
+  saveState();
+  renderSpools();
+  showToast(`🗑️ 已刪除線軸「${sp.label}」`);
+}
+
+/* ================= 進出流水帳 ================= */
+let currentLogTypeMode = 'ALL'; // 'ALL' | 'INBOUND' | 'OUTBOUND'
+
+function parseLogDateInfo(logEntry) {
+  // 優先使用結構化的 dateStr (YYYY-MM-DD)
+  if (logEntry.dateStr && /^\d{4}-\d{2}-\d{2}$/.test(logEntry.dateStr)) {
+    return {
+      dateStr: logEntry.dateStr,
+      monthStr: logEntry.dateStr.slice(0, 7)
+    };
+  }
+  // 向下相容舊格式 time: "M/D HH:mm" 或 "YYYY/M/D HH:mm"
+  const raw = String(logEntry.time || '').trim();
+  const fullMatch = raw.match(/^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/);
+  if (fullMatch) {
+    const yyyy = fullMatch[1];
+    const mm = fullMatch[2].padStart(2, '0');
+    const dd = fullMatch[3].padStart(2, '0');
+    return { dateStr: `${yyyy}-${mm}-${dd}`, monthStr: `${yyyy}-${mm}` };
+  }
+  const mdMatch = raw.match(/^(\d{1,2})\/(\d{1,2})/);
+  if (mdMatch) {
+    const yyyy = String(new Date().getFullYear());
+    const mm = mdMatch[1].padStart(2, '0');
+    const dd = mdMatch[2].padStart(2, '0');
+    return { dateStr: `${yyyy}-${mm}-${dd}`, monthStr: `${yyyy}-${mm}` };
+  }
+  return { dateStr: '', monthStr: '' };
+}
+
+function isInboundLog(logEntry) {
+  const diffStr = String(logEntry.diff || '');
+  const typeStr = String(logEntry.type || '');
+  return diffStr.startsWith('+') || typeStr.includes('進貨') || typeStr.includes('盤增') || typeStr.includes('入庫');
+}
+
+function isOutboundLog(logEntry) {
+  const diffStr = String(logEntry.diff || '');
+  const typeStr = String(logEntry.type || '');
+  return diffStr.startsWith('-') || typeStr.includes('領用') || typeStr.includes('扣除');
+}
+
+function addLog(type, item, diff, note) {
+  const now = new Date();
+  const yyyy = now.getFullYear();
+  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  const dd = String(now.getDate()).padStart(2, '0');
+  const hh = String(now.getHours()).padStart(2, '0');
+  const min = String(now.getMinutes()).padStart(2, '0');
+  const dateStr = `${yyyy}-${mm}-${dd}`;
+  const timeStr = `${yyyy}/${mm}/${dd} ${hh}:${min}`;
+  state.logs.unshift({
+    dateStr,
+    time: timeStr,
+    type,
+    name: `[${item.category}] ${item.name}`,
+    diff: diff === 0 ? '資訊變更' : ((diff > 0 ? '+' : '') + diff + item.unit),
+    note
+  });
+}
+
+function setLogTypeMode(mode) {
+  currentLogTypeMode = mode;
+  document.querySelectorAll('#logs-type-bar .pill-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.logMode === mode);
+  });
+  renderLogs();
+}
+
+function onLogsMonthChange() {
+  const monthVal = document.getElementById('logs-month-select').value;
+  if (monthVal !== 'ALL') {
+    // 選擇特定月份時，清空自訂起訖日，避免條件衝突
+    document.getElementById('logs-date-start').value = '';
+    document.getElementById('logs-date-end').value = '';
+  }
+  renderLogs();
+}
+
+function onLogsDateRangeChange() {
+  const startVal = document.getElementById('logs-date-start').value;
+  const endVal = document.getElementById('logs-date-end').value;
+  if (startVal || endVal) {
+    // 使用日期區間篩選時，月份下拉切回「所有月份」
+    document.getElementById('logs-month-select').value = 'ALL';
+  }
+  renderLogs();
+}
+
+function resetLogsFilters() {
+  currentLogTypeMode = 'ALL';
+  document.querySelectorAll('#logs-type-bar .pill-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.logMode === 'ALL');
+  });
+  const monthSel = document.getElementById('logs-month-select');
+  if (monthSel) monthSel.value = 'ALL';
+  const startEl = document.getElementById('logs-date-start');
+  const endEl = document.getElementById('logs-date-end');
+  const searchEl = document.getElementById('logs-search');
+  if (startEl) startEl.value = '';
+  if (endEl) endEl.value = '';
+  if (searchEl) searchEl.value = '';
+  renderLogs();
+}
+
+function getFilteredLogs(overrideMode) {
+  const mode = overrideMode || currentLogTypeMode;
+  const monthSel = document.getElementById('logs-month-select');
+  const monthFilter = monthSel ? monthSel.value : 'ALL';
+  const startDate = document.getElementById('logs-date-start')?.value || '';
+  const endDate = document.getElementById('logs-date-end')?.value || '';
+  const kw = (document.getElementById('logs-search')?.value || '').trim().toLowerCase();
+
+  return state.logs.filter(l => {
+    if (mode === 'INBOUND' && !isInboundLog(l)) return false;
+    if (mode === 'OUTBOUND' && !isOutboundLog(l)) return false;
+
+    const { dateStr, monthStr } = parseLogDateInfo(l);
+
+    if (monthFilter !== 'ALL' && monthStr !== monthFilter) return false;
+    if (startDate && (!dateStr || dateStr < startDate)) return false;
+    if (endDate && (!dateStr || dateStr > endDate)) return false;
+
+    if (kw) {
+      const hay = `${l.type || ''} ${l.name || ''} ${l.note || ''} ${l.time || ''}`.toLowerCase();
+      if (!hay.includes(kw)) return false;
+    }
+    return true;
+  });
+}
+
+function renderLogs() {
+  // 動態彙整所有出現過的月份到下拉選單
+  const monthSel = document.getElementById('logs-month-select');
+  if (monthSel) {
+    const prevMonth = monthSel.value;
+    const months = [...new Set(
+      state.logs.map(l => parseLogDateInfo(l).monthStr).filter(Boolean)
+    )].sort((a, b) => b.localeCompare(a));
+
+    monthSel.innerHTML = '<option value="ALL">所有月份</option>' +
+      months.map(m => {
+        const [y, mo] = m.split('-');
+        return `<option value="${m}">${y} 年 ${Number(mo)} 月</option>`;
+      }).join('');
+    if (months.includes(prevMonth)) {
+      monthSel.value = prevMonth;
+    }
+  }
+
+  const filtered = getFilteredLogs();
+  const inboundCount = filtered.filter(isInboundLog).length;
+  const outboundCount = filtered.filter(isOutboundLog).length;
+
+  const summaryBar = document.getElementById('logs-summary-bar');
+  if (summaryBar) {
+    summaryBar.innerHTML = `
+      <span>共篩選出 <strong>${filtered.length}</strong> 筆紀錄（其中進貨/入庫 <strong style="color:var(--success);">${inboundCount}</strong> 筆、領用/扣庫 <strong style="color:var(--danger);">${outboundCount}</strong> 筆）</span>
+      <span style="font-size:0.8rem; color:var(--muted);">可點擊右上方按鈕將目前篩選或進貨明細匯出為 CSV 清單</span>
+    `;
+  }
+
+  const tbody = document.getElementById('logs-tbody');
+  if (filtered.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--muted); padding:20px;">尚無符合篩選條件的異動紀錄</td></tr>';
+    return;
+  }
+  tbody.innerHTML = filtered.map(l => {
+    const isPlus = String(l.diff || '').startsWith('+');
+    const isInfo = l.diff === '資訊變更';
+    const color = isPlus ? 'var(--success)' : (isInfo ? 'var(--accent)' : 'var(--danger)');
+    const typeBadgeClass = isPlus ? 'badge badge-green' : 'badge';
+    return `
+      <tr>
+        <td style="white-space:nowrap; color:var(--muted);">${l.time}</td>
+        <td><span class="${typeBadgeClass}">${l.type}</span></td>
+        <td>${l.name}</td>
+        <td style="font-weight:700; color:${color};">${l.diff}</td>
+        <td>${l.note || ''}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function downloadLogsCSV(downloadType) {
+  // downloadType: 'FILTERED' (依目前篩選條件) | 'INBOUND' (只匯出進貨/入庫，同時套用目前月份/日期區間篩選)
+  const targetLogs = downloadType === 'INBOUND'
+    ? getFilteredLogs('INBOUND')
+    : getFilteredLogs();
+
+  if (targetLogs.length === 0) {
+    alert(downloadType === 'INBOUND'
+      ? '目前篩選期間內沒有「進貨 / 入庫」明細可下載！'
+      : '目前沒有符合條件的流水帳紀錄可下載！');
+    return;
+  }
+
+  const headers = ['時間', '月份', '類型', '分類', '材料名稱', '數量變動', '備註'];
+  const rows = targetLogs.map(l => {
+    const { monthStr } = parseLogDateInfo(l);
+    // 拆解 "[分類] 材料名稱"
+    const nameMatch = String(l.name || '').match(/^\[([^\]]+)\]\s*(.*)$/);
+    const cat = nameMatch ? nameMatch[1] : '';
+    const itemName = nameMatch ? nameMatch[2] : (l.name || '');
+    return [
+      escapeCsvCell(l.time || ''),
+      escapeCsvCell(monthStr || ''),
+      escapeCsvCell(l.type || ''),
+      escapeCsvCell(cat),
+      escapeCsvCell(itemName),
+      escapeCsvCell(l.diff || ''),
+      escapeCsvCell(l.note || '')
+    ].join(',');
+  });
+
+  const monthVal = document.getElementById('logs-month-select')?.value || 'ALL';
+  const startDate = document.getElementById('logs-date-start')?.value || '';
+  const endDate = document.getElementById('logs-date-end')?.value || '';
+
+  let periodTag = getTodayStr().replace(/-/g, '');
+  if (monthVal !== 'ALL') {
+    periodTag = monthVal.replace('-', '');
+  } else if (startDate || endDate) {
+    periodTag = `${(startDate || '起').replace(/-/g, '')}_${(endDate || '迄').replace(/-/g, '')}`;
+  }
+
+  const prefix = downloadType === 'INBOUND' ? '汰換案進貨明細List' : '汰換案進出流水帳明細';
+  const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\r\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${prefix}_${periodTag}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+
+  showToast(`✅ 已下載「${prefix}」（共 ${targetLogs.length} 筆）`);
+}
+
+function clearLogs() {
+  if (confirm('確定要清空所有流水帳紀錄嗎？')) {
+    state.logs = [];
+    saveState();
+    renderLogs();
+  }
+}
+
+/* ================= 叫貨清單（分類篩選 + 勾選 + 自訂數量） ================= */
+function getOrderQty(item) {
+  if (customOrderQtys[item.id] !== undefined && customOrderQtys[item.id] !== '') {
+    return Math.max(0, Math.round(Number(customOrderQtys[item.id])));
+  }
+  const diff = Number(item.min) - Number(item.current);
+  return Math.max(0, Math.ceil(diff));
+}
+
+function renderOrderSection() {
+  const lowStockItems = getLowStockItems();
+  const validIds = new Set(lowStockItems.map(i => i.id));
+  selectedOrderIds.forEach(id => { if (!validIds.has(id)) selectedOrderIds.delete(id); });
+
+  const categories = ['ALL', ...new Set(lowStockItems.map(i => i.category))];
+  if (!categories.includes(currentOrderCategory)) currentOrderCategory = 'ALL';
+
+  const filterBar = document.getElementById('order-filter-bar');
+  filterBar.innerHTML = categories.map(cat => {
+    const count = cat === 'ALL' ? lowStockItems.length : lowStockItems.filter(i => i.category === cat).length;
+    const label = cat === 'ALL' ? `全部顯示 (${count})` : `${cat} (${count})`;
+    const activeClass = currentOrderCategory === cat ? 'active' : '';
+    return `<button class="pill-btn ${activeClass}" onclick="setOrderCategory('${cat}')">${label}</button>`;
+  }).join('');
+
+  const visibleItems = currentOrderCategory === 'ALL'
+    ? lowStockItems
+    : lowStockItems.filter(i => i.category === currentOrderCategory);
+
+  const checklistEl = document.getElementById('order-checklist-container');
+  if (visibleItems.length === 0) {
+    checklistEl.innerHTML = '<div style="text-align:center; color:var(--muted); padding:20px;">🎉 目前無低於基準量的材料！</div>';
+  } else {
+    checklistEl.innerHTML = visibleItems.map(item => {
+      const defaultSuggest = Number((item.min - item.current).toFixed(2));
+      const orderQty = getOrderQty(item);
+      const isModified = customOrderQtys[item.id] !== undefined && Number(customOrderQtys[item.id]) !== defaultSuggest;
+      const checked = selectedOrderIds.has(item.id) ? 'checked' : '';
+      return `
+        <div class="check-item">
+          <label class="check-label">
+            <input type="checkbox" ${checked} onchange="toggleOrderItem('${item.id}', this.checked)">
+            <div>
+              <div>
+                <span class="badge">${item.category}</span>
+                <strong>${item.name}</strong>
+              </div>
+              <div style="font-size:0.82rem; color:var(--muted); margin-top:2px;">
+                現有 ${item.current}${item.unit} / 基準 ${item.min}${item.unit}（系統建議 ${defaultSuggest}${item.unit}）
+              </div>
+            </div>
+          </label>
+          <div class="custom-qty-box">
+            <span style="font-size:0.8rem; color:var(--muted);">叫貨</span>
+            <input type="number" class="custom-qty-input"
+              value="${orderQty}"
+              min="0" step="1"
+              style="${isModified ? 'border-color:#d97706; color:#b45309; background:#fffbeb;' : ''}"
+              oninput="updateCustomOrderQty('${item.id}', this.value)"
+              onchange="normalizeCustomOrderQtyInput('${item.id}', this)">
+            <span style="font-size:0.85rem; font-weight:600;">${item.unit}</span>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  const selectAllEl = document.getElementById('order-select-all');
+  selectAllEl.checked = visibleItems.length > 0 && visibleItems.every(i => selectedOrderIds.has(i.id));
+
+  updateOrderTextarea(lowStockItems);
+}
+
+function updateCustomOrderQty(id, val) {
+  if (val === '' || isNaN(Number(val))) {
+    delete customOrderQtys[id];
+  } else {
+    customOrderQtys[id] = Math.max(0, Math.round(Number(val)));
+    selectedOrderIds.add(id);
+  }
+  const lowStockItems = getLowStockItems();
+  const visibleItems = currentOrderCategory === 'ALL'
+    ? lowStockItems
+    : lowStockItems.filter(i => i.category === currentOrderCategory);
+  document.getElementById('order-select-all').checked =
+    visibleItems.length > 0 && visibleItems.every(i => selectedOrderIds.has(i.id));
+
+  updateOrderTextarea(lowStockItems);
+}
+
+function normalizeCustomOrderQtyInput(id, inputEl) {
+  if (inputEl.value === '' || isNaN(Number(inputEl.value))) {
+    delete customOrderQtys[id];
+    renderOrderSection();
+    return;
+  }
+  const intVal = Math.max(0, Math.round(Number(inputEl.value)));
+  customOrderQtys[id] = intVal;
+  inputEl.value = intVal;
+  selectedOrderIds.add(id);
+  updateOrderTextarea(getLowStockItems());
+}
+
+function resetCustomOrderQtys() {
+  customOrderQtys = {};
+  renderOrderSection();
+}
+
+function setOrderCategory(cat) {
+  currentOrderCategory = cat;
+  renderOrderSection();
+}
+
+function toggleOrderItem(id, isChecked) {
+  if (isChecked) selectedOrderIds.add(id);
+  else selectedOrderIds.delete(id);
+  renderOrderSection();
+}
+
+function toggleSelectAllOrder(isChecked) {
+  const lowStockItems = getLowStockItems();
+  const visibleItems = currentOrderCategory === 'ALL'
+    ? lowStockItems
+    : lowStockItems.filter(i => i.category === currentOrderCategory);
+
+  visibleItems.forEach(item => {
+    if (isChecked) selectedOrderIds.add(item.id);
+    else selectedOrderIds.delete(item.id);
+  });
+  renderOrderSection();
+}
+
+function updateOrderTextarea(lowStockItems) {
+  const chosen = lowStockItems.filter(i => selectedOrderIds.has(i.id));
+  document.getElementById('order-selected-count').textContent = `已選 ${chosen.length} 項`;
+
+  if (chosen.length === 0) {
+    document.getElementById('order-preview-textarea').value = '（尚未勾選任何叫貨材料）';
+    return;
+  }
+
+  const grouped = {};
+  chosen.forEach(item => {
+    if (!grouped[item.category]) grouped[item.category] = [];
+    grouped[item.category].push(item);
+  });
+
+  let lines = ['【汰換案叫貨清單】'];
+  for (const [cat, items] of Object.entries(grouped)) {
+    lines.push('\n[' + cat + ']');
+    items.forEach(item => {
+      const orderQty = getOrderQty(item);
+      lines.push('• ' + item.name + '：現有 ' + item.current + item.unit + ' (基準 ' + item.min + item.unit + '，叫貨 ' + orderQty + item.unit + ')');
+    });
+  }
+  document.getElementById('order-preview-textarea').value = lines.join('\n');
+}
+
+function copyOrderList() {
+  const text = document.getElementById('order-preview-textarea').value;
+  if (!text || text.startsWith('（尚未勾選')) {
+    alert('請先勾選要叫貨的材料！');
+    return;
+  }
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById('copy-order-btn');
+    const orig = btn.textContent;
+    btn.textContent = '✅ 已複製勾選的叫貨清單！';
+    btn.style.background = '#16a34a';
+    setTimeout(() => {
+      btn.textContent = orig;
+      btn.style.background = '';
+    }, 1800);
+  });
+}
+
+/* ================= Modal 操作 ================= */
+function openAddModal() {
+  updateCategoryDatalist();
+  document.getElementById('add-modal').classList.add('open');
+}
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function addNewItem() {
+  const category = document.getElementById('new-cat').value.trim();
+  const name = document.getElementById('new-name').value.trim();
+  const current = Number(document.getElementById('new-cur').value) || 0;
+  const min = Number(document.getElementById('new-min').value) || 0;
+  const unit = document.getElementById('new-unit').value.trim() || '個';
+  if (!category || !name) return alert('請填寫分類與材料名稱！');
+
+  const id = 'item_' + Date.now();
+  state.items.push({ id, category, name, current, min, unit });
+  if (current < min) selectedOrderIds.add(id);
+  saveState();
+  closeModal('add-modal');
+  renderInventory();
+}
+
+function openBackupModal() {
+  document.getElementById('backup-json').value = JSON.stringify(state, null, 2);
+  document.getElementById('backup-modal').classList.add('open');
+}
+
+function copyBackup() {
+  navigator.clipboard.writeText(document.getElementById('backup-json').value);
+  alert('已複製 JSON 備份資料！');
+}
+
+function restoreBackup() {
+  try {
+    const parsed = JSON.parse(document.getElementById('backup-json').value);
+    if (!Array.isArray(parsed.items)) throw new Error('格式錯誤');
+    state.items = parsed.items;
+    state.logs = Array.isArray(parsed.logs) ? parsed.logs : [];
+    state.newSpools = typeof parsed.newSpools === 'number' ? Math.max(0, parsed.newSpools) : 0;
+    state.autoRemoveEmptySpool = typeof parsed.autoRemoveEmptySpool === 'boolean' ? parsed.autoRemoveEmptySpool : true;
+    state.spools = Array.isArray(parsed.spools) ? parsed.spools : state.spools;
+    state.pickers = Array.isArray(parsed.pickers) ? parsed.pickers : [...DEFAULT_PICKERS];
+    state.areas = Array.isArray(parsed.areas) ? parsed.areas : [];
+    state.requisitions = Array.isArray(parsed.requisitions) ? parsed.requisitions : [];
+    orderInitialized = false;
+    customOrderQtys = {};
+    saveState();
+    closeModal('backup-modal');
+    renderInventory();
+    alert('還原成功！');
+  } catch (e) {
+    alert('JSON 格式有誤，請檢查後再試。');
+  }
+}
+
+// 啟動系統
+loadState();
+document.getElementById('batch-date').value = getTodayStr();
+renderInventory();
+</script>
+</body>
+</html>
