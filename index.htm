@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>汰換案工程庫存管理系統 v6.0</title>
+<title>汰換案工程庫存管理系統 v6.1 (Firebase 雲端同步)</title>
 <style>
   :root {
     --primary: #1e293b;
@@ -30,26 +30,94 @@
   header {
     background: var(--primary);
     color: #fff;
-    padding: 14px 20px;
+    padding: 12px 20px;
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
+    gap: 10px;
     position: sticky;
     top: 0;
     z-index: 100;
     box-shadow: 0 2px 6px rgba(0,0,0,0.15);
   }
-  header h1 { font-size: 1.15rem; display: flex; align-items: center; gap: 8px; }
+  header h1 { font-size: 1.1rem; display: flex; align-items: center; gap: 8px; }
+  .header-right {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .sync-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    background: rgba(255,255,255,0.12);
+    color: #e2e8f0;
+    border: 1px solid rgba(255,255,255,0.2);
+  }
+  .sync-badge.online {
+    background: rgba(22,163,74,0.22);
+    color: #bbf7d0;
+    border-color: rgba(74,222,128,0.45);
+  }
+  .sync-badge.syncing {
+    background: rgba(37,99,235,0.28);
+    color: #bfdbfe;
+    border-color: rgba(147,197,253,0.45);
+  }
+  .sync-badge.error {
+    background: rgba(220,38,38,0.28);
+    color: #fecaca;
+    border-color: rgba(252,165,165,0.45);
+  }
+  .user-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255,255,255,0.12);
+    padding: 3px 10px 3px 4px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    color: #fff;
+  }
+  .user-chip img {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
   .btn-header {
     background: rgba(255,255,255,0.15);
     color: #fff;
     border: 1px solid rgba(255,255,255,0.25);
-    padding: 6px 12px;
+    padding: 6px 11px;
     border-radius: 6px;
-    font-size: 0.85rem;
+    font-size: 0.82rem;
+    font-weight: 600;
     cursor: pointer;
+    white-space: nowrap;
   }
   .btn-header:hover { background: rgba(255,255,255,0.25); }
+  .btn-google {
+    background: #ffffff;
+    color: #0f172a;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .btn-google:hover { background: #eff6ff; }
 
   .alert-banner {
     background: var(--danger-bg);
@@ -518,12 +586,25 @@
     to { opacity: 0; transform: translateY(6px); }
   }
 </style>
+<!-- Firebase Compat SDK (v10.12.2) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 </head>
 <body>
 
 <header>
-  <h1>📦 汰換案庫存管理系統 <span style="font-size:0.75rem; background:#334155; padding:2px 6px; border-radius:4px;">v6.0</span></h1>
-  <div style="display:flex; gap:6px;">
+  <h1>📦 汰換案庫存管理系統 <span style="font-size:0.75rem; background:#334155; padding:2px 6px; border-radius:4px;">v6.1</span></h1>
+  <div class="header-right">
+    <span id="cloud-sync-badge" class="sync-badge">☁️ 本機模式</span>
+    <div id="auth-user-chip" class="user-chip" style="display:none;">
+      <img id="auth-user-avatar" src="" alt="avatar" referrerpolicy="no-referrer">
+      <span id="auth-user-name"></span>
+    </div>
+    <button id="google-login-btn" class="btn-google" onclick="loginWithGoogle()">
+      <span>G</span> 使用 Google 登入同步
+    </button>
+    <button id="google-logout-btn" class="btn-header" style="display:none;" onclick="logoutGoogle()">登出</button>
     <button class="btn-header" onclick="openCategoryManagerModal()">管理分類</button>
     <button class="btn-header" onclick="openBackupModal()">備份 / 匯出</button>
   </div>
@@ -951,6 +1032,25 @@
 <script>
 const STORAGE_KEY = 'ntuh_replacement_inventory_v5';
 
+// Firebase 設定（kent-workspace）
+const firebaseConfig = {
+  apiKey: "AIzaSyChua6Tudk8LIckZ7mn03RXnAT83BanzTY",
+  authDomain: "kent-workspace.firebaseapp.com",
+  databaseURL: "https://kent-workspace-default-rtdb.firebaseio.com",
+  projectId: "kent-workspace",
+  storageBucket: "kent-workspace.firebasestorage.app",
+  messagingSenderId: "309441104197",
+  appId: "1:309441104197:web:a386212205c7b14a69d62c",
+  measurementId: "G-G5DBDE2989"
+};
+
+let firebaseApp = null;
+let firebaseAuth = null;
+let firebaseDb = null;
+let currentUser = null;
+let dbRefListener = null;
+let isApplyingRemoteState = false;
+
 // 預設初始資料（完整保留 14F CD、14F AB、15F AB、15北 46 項材料）
 const DEFAULT_ITEMS = [
   // 14F CD
@@ -1046,37 +1146,226 @@ function showToast(text) {
   setTimeout(() => msg.remove(), 2200);
 }
 
+/* ================= Firebase Google 登入與即時同步 ================= */
+function setSyncBadge(status, label) {
+  const badge = document.getElementById('cloud-sync-badge');
+  if (!badge) return;
+  badge.className = 'sync-badge' + (status ? ' ' + status : '');
+  badge.textContent = label;
+}
+
+function getUserCloudPath(uid) {
+  return `users/${uid}/ntuh_replacement_inventory_v6`;
+}
+
+function normalizeParsedState(parsed) {
+  const next = {
+    items: (parsed && Array.isArray(parsed.items) && parsed.items.length)
+      ? parsed.items
+      : JSON.parse(JSON.stringify(DEFAULT_ITEMS)),
+    logs: (parsed && Array.isArray(parsed.logs)) ? parsed.logs : [],
+    newSpools: (parsed && typeof parsed.newSpools === 'number' && !isNaN(parsed.newSpools))
+      ? Math.max(0, parsed.newSpools)
+      : 2,
+    autoRemoveEmptySpool: (parsed && typeof parsed.autoRemoveEmptySpool === 'boolean')
+      ? parsed.autoRemoveEmptySpool
+      : true,
+    spools: (parsed && Array.isArray(parsed.spools))
+      ? parsed.spools
+      : [
+          { id: 'sp1', label: '15F AB #1 軸 (CAT6A)', remain: 185, total: 305 },
+          { id: 'sp2', label: '15F AB #2 軸 (CAT6A)', remain: 305, total: 305 }
+        ],
+    pickers: (parsed && Array.isArray(parsed.pickers) && parsed.pickers.length)
+      ? parsed.pickers
+      : [...DEFAULT_PICKERS],
+    areas: (parsed && Array.isArray(parsed.areas)) ? parsed.areas : [],
+    requisitions: (parsed && Array.isArray(parsed.requisitions)) ? parsed.requisitions : []
+  };
+  if (next.areas.length === 0 && next.requisitions.length > 0) {
+    next.areas = [...new Set(next.requisitions.map(r => (r.area || '').trim()).filter(Boolean))];
+  }
+  return next;
+}
+
+function refreshActiveTabView() {
+  updateLowStockBanner();
+  updateCategoryDatalist();
+  updatePickerDatalist();
+  updateAreaDatalist();
+
+  if (document.getElementById('tab-inventory')?.classList.contains('active')) renderInventory();
+  if (document.getElementById('tab-batch')?.classList.contains('active')) renderBatch();
+  if (document.getElementById('tab-spools')?.classList.contains('active')) renderSpools();
+  if (document.getElementById('tab-logs')?.classList.contains('active')) renderLogs();
+  if (document.getElementById('tab-order')?.classList.contains('active')) renderOrderSection();
+}
+
+function pushStateToFirebase() {
+  if (!currentUser || !firebaseDb || isApplyingRemoteState) return;
+  const path = getUserCloudPath(currentUser.uid);
+  setSyncBadge('syncing', '☁️ 同步中...');
+  firebaseDb.ref(path).set(state)
+    .then(() => {
+      setSyncBadge('online', '☁️ Google 已同步');
+    })
+    .catch(err => {
+      console.error('Firebase 寫入失敗：', err);
+      setSyncBadge('error', '⚠️ 同步失敗');
+      showToast('⚠️ 雲端同步失敗，請檢查 Firebase 資料庫規則');
+    });
+}
+
+function detachFirebaseListener() {
+  if (dbRefListener && dbRefListener.ref) {
+    dbRefListener.ref.off('value', dbRefListener.cb);
+    dbRefListener = null;
+  }
+}
+
+function attachFirebaseListener(user) {
+  detachFirebaseListener();
+  if (!user || !firebaseDb) return;
+
+  const ref = firebaseDb.ref(getUserCloudPath(user.uid));
+  setSyncBadge('syncing', '☁️ 連線中...');
+
+  const cb = (snapshot) => {
+    const cloudVal = snapshot.val();
+    if (cloudVal) {
+      isApplyingRemoteState = true;
+      state = normalizeParsedState(cloudVal);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      orderInitialized = false;
+      customOrderQtys = {};
+      refreshActiveTabView();
+      isApplyingRemoteState = false;
+      setSyncBadge('online', '☁️ Google 已同步');
+    } else {
+      // 雲端尚無資料時，將本機現有資料推送初始化
+      setSyncBadge('syncing', '☁️ 初始化雲端資料...');
+      ref.set(state)
+        .then(() => {
+          setSyncBadge('online', '☁️ Google 已同步');
+          showToast('☁️ 已將本機庫存資料同步至您的 Google 帳號');
+        })
+        .catch(err => {
+          console.error('初始化雲端資料失敗：', err);
+          setSyncBadge('error', '⚠️ 權限或規則受限');
+        });
+    }
+  };
+
+  ref.on('value', cb, (err) => {
+    console.error('Firebase 監聽錯誤：', err);
+    setSyncBadge('error', '⚠️ 雲端讀取受限');
+  });
+  dbRefListener = { ref, cb };
+}
+
+function updateAuthUI(user) {
+  const loginBtn = document.getElementById('google-login-btn');
+  const logoutBtn = document.getElementById('google-logout-btn');
+  const chip = document.getElementById('auth-user-chip');
+  const avatar = document.getElementById('auth-user-avatar');
+  const nameSpan = document.getElementById('auth-user-name');
+
+  if (user) {
+    loginBtn.style.display = 'none';
+    logoutBtn.style.display = 'inline-block';
+    chip.style.display = 'inline-flex';
+    nameSpan.textContent = user.displayName || user.email || 'Google 使用者';
+    if (user.photoURL) {
+      avatar.src = user.photoURL;
+      avatar.style.display = 'inline-block';
+    } else {
+      avatar.style.display = 'none';
+    }
+  } else {
+    loginBtn.style.display = 'inline-flex';
+    logoutBtn.style.display = 'none';
+    chip.style.display = 'none';
+    setSyncBadge('', '☁️ 本機模式（未登入）');
+  }
+}
+
+function initFirebase() {
+  if (typeof firebase === 'undefined') {
+    setSyncBadge('error', '⚠️ SDK 載入失敗');
+    return;
+  }
+  try {
+    firebaseApp = firebase.apps.length ? firebase.app() : firebase.initializeApp(firebaseConfig);
+    firebaseAuth = firebase.auth();
+    firebaseDb = firebase.database();
+
+    firebaseAuth.onAuthStateChanged((user) => {
+      currentUser = user || null;
+      updateAuthUI(currentUser);
+      if (currentUser) {
+        attachFirebaseListener(currentUser);
+      } else {
+        detachFirebaseListener();
+      }
+    });
+  } catch (e) {
+    console.error('Firebase 初始化例外：', e);
+    setSyncBadge('error', '⚠️ Firebase 設定異常');
+  }
+}
+
+function loginWithGoogle() {
+  if (!firebaseAuth) {
+    alert('Firebase 尚未初始化完成，請稍後再試或檢查網路連線。');
+    return;
+  }
+  const provider = new firebase.auth.GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+
+  firebaseAuth.signInWithPopup(provider)
+    .then((result) => {
+      showToast(`✅ 已登入 Google 帳號：${result.user.displayName || result.user.email}`);
+    })
+    .catch((err) => {
+      console.error('Google 登入錯誤：', err);
+      if (err.code === 'auth/unauthorized-domain') {
+        alert('此網域尚未在 Firebase Authentication → Settings → Authorized domains 授權，請加入您的網域後再試。');
+      } else if (err.code !== 'auth/popup-closed-by-user') {
+        alert('Google 登入失敗：' + (err.message || err.code));
+      }
+    });
+}
+
+function logoutGoogle() {
+  if (!firebaseAuth) return;
+  firebaseAuth.signOut()
+    .then(() => {
+      showToast('已登出 Google 帳號，目前切換為本機模式');
+    })
+    .catch(err => {
+      console.error('登出失敗：', err);
+    });
+}
+
+/* ================= 本機與雲端狀態存取 ================= */
 function loadState() {
   const saved = localStorage.getItem(STORAGE_KEY)
     || localStorage.getItem('ntuh_replacement_inventory_v4')
     || localStorage.getItem('ntuh_replacement_inventory_v3');
   if (saved) {
     try {
-      const parsed = JSON.parse(saved);
-      if (parsed.items && parsed.items.length) state.items = parsed.items;
-      else state.items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
-
-      if (Array.isArray(parsed.logs)) state.logs = parsed.logs;
-      if (typeof parsed.newSpools === 'number' && !isNaN(parsed.newSpools)) state.newSpools = Math.max(0, parsed.newSpools);
-      if (typeof parsed.autoRemoveEmptySpool === 'boolean') state.autoRemoveEmptySpool = parsed.autoRemoveEmptySpool;
-      if (Array.isArray(parsed.spools)) state.spools = parsed.spools;
-      if (Array.isArray(parsed.pickers) && parsed.pickers.length) state.pickers = parsed.pickers;
-      else state.pickers = [...DEFAULT_PICKERS];
-      if (Array.isArray(parsed.areas)) state.areas = parsed.areas;
-      else state.areas = [];
-      if (Array.isArray(parsed.requisitions)) state.requisitions = parsed.requisitions;
-      else state.requisitions = [];
-      // 若尚未建立施工區域常用清單，自動從既有領用單紀錄彙整歷史施工區域
-      if (state.areas.length === 0 && state.requisitions.length > 0) {
-        state.areas = [...new Set(state.requisitions.map(r => (r.area || '').trim()).filter(Boolean))];
-      }
+      state = normalizeParsedState(JSON.parse(saved));
     } catch (e) {
-      state.items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+      state = normalizeParsedState({ items: JSON.parse(JSON.stringify(DEFAULT_ITEMS)) });
     }
   } else {
-    state.items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+    state = normalizeParsedState({ items: JSON.parse(JSON.stringify(DEFAULT_ITEMS)) });
   }
-  saveState();
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  updateLowStockBanner();
+  updateCategoryDatalist();
+  updatePickerDatalist();
+  updateAreaDatalist();
 }
 
 function saveState() {
@@ -1085,6 +1374,7 @@ function saveState() {
   updateCategoryDatalist();
   updatePickerDatalist();
   updateAreaDatalist();
+  pushStateToFirebase();
 }
 
 function updateCategoryDatalist() {
@@ -1235,7 +1525,6 @@ function downloadInventoryCSV() {
     escapeCsvCell(item.unit)
   ].join(','));
 
-  // 加入 UTF-8 BOM (\uFEFF)，確保 Excel 開啟繁體中文不亂碼
   const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\r\n');
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
@@ -1316,14 +1605,11 @@ function handleCsvFileSelect(event) {
     const buffer = e.target.result;
     let text = '';
     try {
-      // 先嘗試嚴格 UTF-8 解碼
       text = new TextDecoder('utf-8', { fatal: true }).decode(buffer);
     } catch (err) {
-      // 若為 Excel 預設 Big5 編碼則自動切換 Big5 解碼
       text = new TextDecoder('big5').decode(buffer);
     }
 
-    // 去除 BOM
     text = text.replace(/^\uFEFF/, '');
     const rawRows = parseCsvLines(text);
     if (rawRows.length === 0) {
@@ -1331,7 +1617,6 @@ function handleCsvFileSelect(event) {
       return;
     }
 
-    // 判斷第一列是否為標題列
     const firstRow = rawRows[0];
     const isHeader = firstRow[0].includes('分類') || firstRow[1]?.includes('名稱') || firstRow[1]?.includes('品名');
     const dataRows = isHeader ? rawRows.slice(1) : rawRows;
@@ -1665,7 +1950,6 @@ function confirmPickupQty() {
   showToast(`✅ 已加入取貨單：[${item.category}] ${item.name} +${qty} ${item.unit}（累計 ${batchCart[id]} ${item.unit}）`);
 }
 
-
 function clearBatchCart() {
   if (Object.keys(batchCart).length === 0) return;
   if (!confirm('確定要清空目前尚未送出的取貨明細嗎？')) return;
@@ -1758,7 +2042,6 @@ function submitBatch() {
     return;
   }
 
-  // 檢查庫存是否充足並整理明細
   const slipItems = [];
   for (const id of ids) {
     const item = state.items.find(i => i.id === id);
@@ -1779,14 +2062,12 @@ function submitBatch() {
 
   if (slipItems.length === 0) return alert('沒有有效的領用數量！');
 
-  // 產生領用單號
   const dateCompact = reqDate.replace(/-/g, '');
   const sameDayCount = (state.requisitions || []).filter(r => r.date === reqDate).length + 1;
   const slipId = `REQ-${dateCompact}-${String(sameDayCount).padStart(2, '0')}`;
 
   const logRemark = `[${slipId}] 領用人:${picker}｜區域:${area}${note ? '｜' + note : ''}`;
 
-  // 扣除庫存並寫入流水帳
   slipItems.forEach(sItem => {
     const item = state.items.find(i => i.id === sItem.id);
     if (item) {
@@ -1799,7 +2080,6 @@ function submitBatch() {
     }
   });
 
-  // 記憶新領用人與新施工區域
   if (!state.pickers.includes(picker)) {
     state.pickers.push(picker);
   }
@@ -1808,7 +2088,6 @@ function submitBatch() {
     state.areas.push(area);
   }
 
-  // 儲存整筆領用單
   const newSlip = {
     id: slipId,
     date: reqDate,
@@ -2146,14 +2425,12 @@ function deleteSpool(idx) {
 let currentLogTypeMode = 'ALL'; // 'ALL' | 'INBOUND' | 'OUTBOUND'
 
 function parseLogDateInfo(logEntry) {
-  // 優先使用結構化的 dateStr (YYYY-MM-DD)
   if (logEntry.dateStr && /^\d{4}-\d{2}-\d{2}$/.test(logEntry.dateStr)) {
     return {
       dateStr: logEntry.dateStr,
       monthStr: logEntry.dateStr.slice(0, 7)
     };
   }
-  // 向下相容舊格式 time: "M/D HH:mm" 或 "YYYY/M/D HH:mm"
   const raw = String(logEntry.time || '').trim();
   const fullMatch = raw.match(/^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/);
   if (fullMatch) {
@@ -2214,7 +2491,6 @@ function setLogTypeMode(mode) {
 function onLogsMonthChange() {
   const monthVal = document.getElementById('logs-month-select').value;
   if (monthVal !== 'ALL') {
-    // 選擇特定月份時，清空自訂起訖日，避免條件衝突
     document.getElementById('logs-date-start').value = '';
     document.getElementById('logs-date-end').value = '';
   }
@@ -2225,7 +2501,6 @@ function onLogsDateRangeChange() {
   const startVal = document.getElementById('logs-date-start').value;
   const endVal = document.getElementById('logs-date-end').value;
   if (startVal || endVal) {
-    // 使用日期區間篩選時，月份下拉切回「所有月份」
     document.getElementById('logs-month-select').value = 'ALL';
   }
   renderLogs();
@@ -2274,7 +2549,6 @@ function getFilteredLogs(overrideMode) {
 }
 
 function renderLogs() {
-  // 動態彙整所有出現過的月份到下拉選單
   const monthSel = document.getElementById('logs-month-select');
   if (monthSel) {
     const prevMonth = monthSel.value;
@@ -2327,7 +2601,6 @@ function renderLogs() {
 }
 
 function downloadLogsCSV(downloadType) {
-  // downloadType: 'FILTERED' (依目前篩選條件) | 'INBOUND' (只匯出進貨/入庫，同時套用目前月份/日期區間篩選)
   const targetLogs = downloadType === 'INBOUND'
     ? getFilteredLogs('INBOUND')
     : getFilteredLogs();
@@ -2342,7 +2615,6 @@ function downloadLogsCSV(downloadType) {
   const headers = ['時間', '月份', '類型', '分類', '材料名稱', '數量變動', '備註'];
   const rows = targetLogs.map(l => {
     const { monthStr } = parseLogDateInfo(l);
-    // 拆解 "[分類] 材料名稱"
     const nameMatch = String(l.name || '').match(/^\[([^\]]+)\]\s*(.*)$/);
     const cat = nameMatch ? nameMatch[1] : '';
     const itemName = nameMatch ? nameMatch[2] : (l.name || '');
@@ -2604,15 +2876,8 @@ function copyBackup() {
 function restoreBackup() {
   try {
     const parsed = JSON.parse(document.getElementById('backup-json').value);
-    if (!Array.isArray(parsed.items)) throw new Error('格式錯誤');
-    state.items = parsed.items;
-    state.logs = Array.isArray(parsed.logs) ? parsed.logs : [];
-    state.newSpools = typeof parsed.newSpools === 'number' ? Math.max(0, parsed.newSpools) : 0;
-    state.autoRemoveEmptySpool = typeof parsed.autoRemoveEmptySpool === 'boolean' ? parsed.autoRemoveEmptySpool : true;
-    state.spools = Array.isArray(parsed.spools) ? parsed.spools : state.spools;
-    state.pickers = Array.isArray(parsed.pickers) ? parsed.pickers : [...DEFAULT_PICKERS];
-    state.areas = Array.isArray(parsed.areas) ? parsed.areas : [];
-    state.requisitions = Array.isArray(parsed.requisitions) ? parsed.requisitions : [];
+    if (!parsed || !Array.isArray(parsed.items)) throw new Error('格式錯誤');
+    state = normalizeParsedState(parsed);
     orderInitialized = false;
     customOrderQtys = {};
     saveState();
@@ -2626,6 +2891,7 @@ function restoreBackup() {
 
 // 啟動系統
 loadState();
+initFirebase();
 document.getElementById('batch-date').value = getTodayStr();
 renderInventory();
 </script>
