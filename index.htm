@@ -1158,29 +1158,37 @@ function getUserCloudPath(uid) {
   return `users/${uid}/ntuh_replacement_inventory_v6`;
 }
 
+function toCleanArray(val, fallbackArr) {
+  if (!val) return Array.isArray(fallbackArr) ? [...fallbackArr] : [];
+  if (Array.isArray(val)) return val.filter(v => v !== null && v !== undefined);
+  if (typeof val === 'object') return Object.values(val).filter(v => v !== null && v !== undefined);
+  return Array.isArray(fallbackArr) ? [...fallbackArr] : [];
+}
+
 function normalizeParsedState(parsed) {
+  const rawSpools = toCleanArray(parsed && parsed.spools, [
+    { id: 'sp1', label: '15F AB #1 軸 (CAT6A)', remain: 185, total: 305 },
+    { id: 'sp2', label: '15F AB #2 軸 (CAT6A)', remain: 305, total: 305 }
+  ]);
+  const rawItems = toCleanArray(parsed && parsed.items, []);
+  const rawLogs = toCleanArray(parsed && parsed.logs, []);
+  const rawReqs = toCleanArray(parsed && parsed.requisitions, []);
+  const rawPickers = toCleanArray(parsed && parsed.pickers, DEFAULT_PICKERS);
+  const rawAreas = toCleanArray(parsed && parsed.areas, []);
+
   const next = {
-    items: (parsed && Array.isArray(parsed.items) && parsed.items.length)
-      ? parsed.items
-      : JSON.parse(JSON.stringify(DEFAULT_ITEMS)),
-    logs: (parsed && Array.isArray(parsed.logs)) ? parsed.logs : [],
+    items: rawItems.length ? rawItems : JSON.parse(JSON.stringify(DEFAULT_ITEMS)),
+    logs: rawLogs,
     newSpools: (parsed && typeof parsed.newSpools === 'number' && !isNaN(parsed.newSpools))
       ? Math.max(0, parsed.newSpools)
       : 2,
     autoRemoveEmptySpool: (parsed && typeof parsed.autoRemoveEmptySpool === 'boolean')
       ? parsed.autoRemoveEmptySpool
       : true,
-    spools: (parsed && Array.isArray(parsed.spools))
-      ? parsed.spools
-      : [
-          { id: 'sp1', label: '15F AB #1 軸 (CAT6A)', remain: 185, total: 305 },
-          { id: 'sp2', label: '15F AB #2 軸 (CAT6A)', remain: 305, total: 305 }
-        ],
-    pickers: (parsed && Array.isArray(parsed.pickers) && parsed.pickers.length)
-      ? parsed.pickers
-      : [...DEFAULT_PICKERS],
-    areas: (parsed && Array.isArray(parsed.areas)) ? parsed.areas : [],
-    requisitions: (parsed && Array.isArray(parsed.requisitions)) ? parsed.requisitions : []
+    spools: rawSpools,
+    pickers: rawPickers.length ? rawPickers : [...DEFAULT_PICKERS],
+    areas: rawAreas,
+    requisitions: rawReqs
   };
   if (next.areas.length === 0 && next.requisitions.length > 0) {
     next.areas = [...new Set(next.requisitions.map(r => (r.area || '').trim()).filter(Boolean))];
@@ -1242,7 +1250,6 @@ function attachFirebaseListener(user) {
       isApplyingRemoteState = false;
       setSyncBadge('online', '☁️ Google 已同步');
     } else {
-      // 雲端尚無資料時，將本機現有資料推送初始化
       setSyncBadge('syncing', '☁️ 初始化雲端資料...');
       ref.set(state)
         .then(() => {
@@ -1369,6 +1376,7 @@ function loadState() {
 }
 
 function saveState() {
+  state.spools = toCleanArray(state.spools, []);
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   updateLowStockBanner();
   updateCategoryDatalist();
@@ -1412,7 +1420,7 @@ function updateAreaDatalist() {
   const chipsBar = document.getElementById('area-chips-bar');
   if (chipsBar) {
     chipsBar.innerHTML = areas.map(a =>
-      `<button type="button" class="picker-chip" onclick="selectAreaName('${a.replace(/'/g, "\'")}')">${a}</button>`
+      `<button type="button" class="picker-chip" onclick="selectAreaName('${a.replace(/'/g, "\\'")}')">${a}</button>`
     ).join('');
   }
 }
@@ -2202,6 +2210,8 @@ function clearRequisitions() {
 
 /* ================= 線軸餘米 ================= */
 function renderSpools() {
+  state.spools = toCleanArray(state.spools, []);
+
   const newInput = document.getElementById('new-spool-count-input');
   if (newInput) {
     newInput.value = Number(state.newSpools || 0);
@@ -2273,12 +2283,13 @@ function adjustNewSpools(delta) {
 }
 
 function openNewSpoolToActive() {
+  state.spools = toCleanArray(state.spools, []);
   const cur = Number(state.newSpools || 0);
   if (cur <= 0) {
     alert('目前全新線軸數量為 0 軸，請先增加全新線軸數量，或使用右側「+ 手動新增線軸」。');
     return;
   }
-  const nextNum = (state.spools ? state.spools.length : 0) + 1;
+  const nextNum = state.spools.length + 1;
   const label = prompt('請輸入新拆封線軸的名稱／區域標示：', `15F AB #${nextNum} 軸 (CAT6A)`);
   if (label === null) return;
   const cleanLabel = label.trim() || `新拆封線軸 #${nextNum} (CAT6A)`;
@@ -2297,7 +2308,8 @@ function openNewSpoolToActive() {
 }
 
 function addCustomActiveSpool() {
-  const nextNum = (state.spools ? state.spools.length : 0) + 1;
+  state.spools = toCleanArray(state.spools, []);
+  const nextNum = state.spools.length + 1;
   const label = prompt('請輸入線軸名稱／區域標示：', `15F AB #${nextNum} 軸 (CAT6A)`);
   if (label === null) return;
   const cleanLabel = label.trim() || `線軸 #${nextNum} (CAT6A)`;
@@ -2329,6 +2341,7 @@ function toggleAutoRemoveEmptySpool(checked) {
 }
 
 function adjustSpoolMeters(idx, sign) {
+  state.spools = toCleanArray(state.spools, []);
   const sp = state.spools[idx];
   if (!sp) return;
   const inputEl = document.getElementById('use-spool-' + idx);
@@ -2366,6 +2379,7 @@ function adjustSpoolMeters(idx, sign) {
 }
 
 function setSpoolExactRemain(idx) {
+  state.spools = toCleanArray(state.spools, []);
   const sp = state.spools[idx];
   if (!sp) return;
   const valStr = prompt(`請直接輸入「${sp.label}」目前實際剩餘米數（輸入 0 代表已用完）：`, String(sp.remain));
@@ -2400,6 +2414,7 @@ function setSpoolExactRemain(idx) {
 }
 
 function editSpoolInfo(idx) {
+  state.spools = toCleanArray(state.spools, []);
   const sp = state.spools[idx];
   if (!sp) return;
   const newLabel = prompt('修改線軸名稱／區域標示：', sp.label);
@@ -2412,10 +2427,18 @@ function editSpoolInfo(idx) {
 }
 
 function deleteSpool(idx) {
+  state.spools = toCleanArray(state.spools, []);
   const sp = state.spools[idx];
   if (!sp) return;
   if (!confirm(`確定要刪除線軸「${sp.label}」（剩餘 ${sp.remain} M）嗎？`)) return;
+
+  addLog('刪除線軸', { category: '線軸管理', name: sp.label, unit: 'M' }, 0, `刪除時剩餘 ${sp.remain} M`);
   state.spools.splice(idx, 1);
+
+  if (currentUser && firebaseDb) {
+    firebaseDb.ref(`${getUserCloudPath(currentUser.uid)}/spools`).remove().catch(() => {});
+  }
+
   saveState();
   renderSpools();
   showToast(`🗑️ 已刪除線軸「${sp.label}」`);
