@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>汰換案工程庫存管理系統 v6.2 (序號/密碼雲端同步)</title>
+<title>汰換案工程庫存管理系統 v6.3 (批次進貨入庫 + 序號/密碼雲端同步)</title>
 <style>
   :root {
     --primary: #1e293b;
@@ -13,6 +13,7 @@
     --danger-bg: #fef2f2;
     --warning: #d97706;
     --success: #16a34a;
+    --success-bg: #f0fdf4;
     --bg: #f1f5f9;
     --card: #ffffff;
     --border: #cbd5e1;
@@ -158,9 +159,12 @@
     color: var(--accent);
     border-bottom-color: var(--accent);
   }
+  .tab-btn.active.in-tab {
+    color: var(--success);
+    border-bottom-color: var(--success);
+  }
   .tab-btn.bump {
     animation: tabBump 0.32s ease;
-    color: var(--accent);
   }
   @keyframes tabBump {
     0% { transform: scale(1); }
@@ -213,6 +217,10 @@
     background: var(--accent);
     color: #fff;
     border-color: var(--accent);
+  }
+  .pill-btn.active.green {
+    background: var(--success);
+    border-color: var(--success);
   }
 
   /* Toolbar & Search */
@@ -299,7 +307,7 @@
     color: #1d4ed8;
     border-color: #2563eb;
   }
-  .qty-ctrl { display: flex; align-items: center; gap: 4px; }
+  .qty-ctrl { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
   .btn-sm {
     padding: 3px 8px;
     border: 1px solid var(--border);
@@ -307,6 +315,7 @@
     border-radius: 4px;
     cursor: pointer;
     font-size: 0.82rem;
+    white-space: nowrap;
   }
   .btn-sm:hover { background: #f1f5f9; }
   .btn-primary {
@@ -321,14 +330,30 @@
     width: 100%;
   }
   .btn-primary:hover { background: var(--accent-hover); }
+  .btn-success {
+    background: var(--success);
+    color: #fff;
+    border: none;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    width: 100%;
+  }
+  .btn-success:hover { background: #15803d; }
 
-  /* Requisition Header Form */
+  /* Requisition / Receiving Header Form */
   .req-form-box {
     background: #f8fafc;
     border: 1px solid #cbd5e1;
     border-radius: 8px;
     padding: 14px;
     margin-bottom: 14px;
+  }
+  .req-form-box.in-box {
+    background: #f0fdf4;
+    border-color: #bbf7d0;
   }
   .req-grid {
     display: grid;
@@ -356,13 +381,49 @@
     color: #1d4ed8;
   }
 
-  /* Requisition History Cards */
+  /* Quick Add Search Dropdown in Batch In */
+  .quick-add-box {
+    position: relative;
+    margin-bottom: 12px;
+  }
+  .quick-add-results {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: 0 8px 20px rgba(15,23,42,0.12);
+    max-height: 220px;
+    overflow-y: auto;
+    z-index: 40;
+    display: none;
+  }
+  .quick-add-results.open { display: block; }
+  .quick-add-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 12px;
+    border-bottom: 1px solid #f1f5f9;
+    cursor: pointer;
+    font-size: 0.88rem;
+  }
+  .quick-add-row:last-child { border-bottom: none; }
+  .quick-add-row:hover { background: #f0fdf4; }
+
+  /* Requisition / Receiving History Cards */
   .req-slip-card {
     border: 1px solid #cbd5e1;
     border-radius: 8px;
     padding: 12px 14px;
     margin-bottom: 10px;
     background: #fff;
+  }
+  .req-slip-card.in-card {
+    border-color: #86efac;
+    background: #ffffff;
   }
   .req-slip-header {
     display: flex;
@@ -378,6 +439,17 @@
     font-size: 0.86rem;
     color: #334155;
     line-height: 1.6;
+  }
+  .rcv-item-tag {
+    display: inline-block;
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    color: #166534;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 0.82rem;
+    margin: 2px 4px 2px 0;
+    font-weight: 500;
   }
 
   /* Order Checklist Specific */
@@ -528,7 +600,7 @@
   .form-label { font-size: 0.82rem; font-weight: 600; color: #475569; }
   .form-hint { font-size: 0.78rem; color: var(--muted); }
 
-  /* Pickup Quick Buttons */
+  /* Pickup / Receiving Quick Buttons */
   .quick-qty-grid {
     display: flex;
     flex-wrap: wrap;
@@ -549,6 +621,11 @@
     background: #eff6ff;
     border-color: #93c5fd;
     color: #1d4ed8;
+  }
+  .quick-qty-btn.green:hover {
+    background: #f0fdf4;
+    border-color: #86efac;
+    color: #15803d;
   }
 
   /* 右下角浮動提示框 (Toast) */
@@ -589,7 +666,7 @@
 <body>
 
 <header>
-  <h1>📦 汰換案庫存管理系統 <span style="font-size:0.75rem; background:#334155; padding:2px 6px; border-radius:4px;">v6.2</span></h1>
+  <h1>📦 汰換案庫存管理系統 <span style="font-size:0.75rem; background:#334155; padding:2px 6px; border-radius:4px;">v6.3</span></h1>
   <div class="header-right">
     <span id="cloud-sync-badge" class="sync-badge">☁️ 本機模式</span>
     <span id="active-room-chip" class="room-chip" style="display:none;">🔑 序號：<strong id="active-room-code"></strong></span>
@@ -609,6 +686,7 @@
 
 <div class="tabs">
   <button class="tab-btn active" data-tab="inventory" onclick="switchTab('inventory')">庫存總表</button>
+  <button class="tab-btn in-tab" id="batch-in-tab-btn" data-tab="batch-in" onclick="switchTab('batch-in')">📥 批次進貨單 (<span id="batch-in-count">0</span>)</button>
   <button class="tab-btn" id="batch-tab-btn" data-tab="batch" onclick="switchTab('batch')">📋 批次取貨單 (<span id="batch-count">0</span>)</button>
   <button class="tab-btn" data-tab="spools" onclick="switchTab('spools')">線軸餘米</button>
   <button class="tab-btn" data-tab="logs" onclick="switchTab('logs')">進出流水帳</button>
@@ -632,7 +710,7 @@
       </div>
 
       <div class="csv-bar">
-        <span>💡 點擊「分類標籤」或「編輯」可修改單筆資料；或用 Excel 批次編輯 CSV：</span>
+        <span>💡 點擊「分類標籤」或「編輯」可修改單筆資料；點「+ 進貨」可將材料加入批次進貨單自動累加總庫存：</span>
         <div class="csv-btn-group">
           <button class="btn-csv" onclick="downloadInventoryCSV()">📥 下載 CSV 編輯</button>
           <button class="btn-csv" onclick="openCsvUploadModal()">📤 上傳 CSV 匯入</button>
@@ -647,7 +725,7 @@
               <th>材料名稱</th>
               <th>現有庫存</th>
               <th>基準量</th>
-              <th>快速異動 / 取貨 / 編輯</th>
+              <th>快速異動 / 進貨 / 取貨 / 編輯</th>
             </tr>
           </thead>
           <tbody id="inventory-tbody"></tbody>
@@ -656,7 +734,63 @@
     </div>
   </div>
 
-  <!-- 2. 批次取貨單 / 領用單 -->
+  <!-- 2. 批次進貨單 / 入庫單 -->
+  <div id="tab-batch-in" class="tab-panel">
+    <div class="card">
+      <div class="card-title">📥 批次進貨 / 到貨入庫單</div>
+      <div class="card-desc">登記進貨日期、廠商或送貨單號與多筆材料數量，確認入庫後會<strong>自動加進各材料總庫存</strong>，並記錄在哪一天進了哪些品項與數量。</div>
+
+      <div class="req-form-box in-box">
+        <div class="req-grid">
+          <div class="form-group">
+            <label class="form-label" for="in-date">📅 進貨日期</label>
+            <input type="date" id="in-date" class="input-box" style="max-width: 180px;">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="in-order-id">🏷️ 進貨單號 / 憑證編號</label>
+            <input type="text" id="in-order-id" class="input-box" style="max-width: 210px;" placeholder="例如：RCV-20261208-01">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="in-vendor">🚚 供應商 / 廠商（可點選或自行輸入）</label>
+            <input type="text" id="in-vendor" class="input-box" list="vendor-datalist" placeholder="例如：中孚、Panduit代理商">
+            <div class="picker-chips" id="vendor-chips-bar"></div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="in-note">📝 進貨備註 / 存放位置（選填）</label>
+          <input type="text" id="in-note" class="input-box" placeholder="例如：15F AB 機房材料室、含跳線與面板到貨">
+        </div>
+      </div>
+
+      <!-- 快速搜尋加入進貨品項 -->
+      <div class="quick-add-box">
+        <div style="display:flex; gap:8px; align-items:center;">
+          <input type="text" id="in-quick-search" class="input-box" placeholder="🔍 搜尋並點選要進貨的材料加入清單（例如：EMT管、Panduit、雙孔面板）..."
+            oninput="renderQuickAddSearch()" onfocus="renderQuickAddSearch()">
+          <button type="button" class="btn-sm" style="padding:7px 12px;" onclick="closeQuickAddSearch()">收合</button>
+        </div>
+        <div id="in-quick-add-results" class="quick-add-results"></div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <strong style="font-size:0.92rem; color:#166534;" id="batch-in-summary-title">本次進貨材料明細（0 項）</strong>
+        <button type="button" class="btn-sm" style="color:var(--danger);" onclick="clearBatchInCart()">清空進貨明細</button>
+      </div>
+      <div id="batch-in-list" style="border:1px solid #bbf7d0; border-radius:8px; padding:4px 12px; background:#fff; margin-bottom:12px;"></div>
+
+      <button class="btn-success" onclick="submitBatchIn()">✅ 確認進貨並自動加進總庫存</button>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <div class="card-title">🗂️ 已建立進貨單紀錄（依進貨日期 / 單號彙整）</div>
+        <button class="btn-sm" onclick="clearReceivings()">清空進貨單紀錄</button>
+      </div>
+      <div id="receiving-history-list"></div>
+    </div>
+  </div>
+
+  <!-- 3. 批次取貨單 / 領用單 -->
   <div id="tab-batch" class="tab-panel">
     <div class="card">
       <div class="card-title">📋 批次領料 / 整區施作領用單</div>
@@ -703,7 +837,7 @@
     </div>
   </div>
 
-  <!-- 3. 線軸餘米 -->
+  <!-- 4. 線軸餘米 -->
   <div id="tab-spools" class="tab-panel">
     <div class="card">
       <div class="card-title">🧵 CAT6A / 線軸餘米追蹤</div>
@@ -742,7 +876,7 @@
     </div>
   </div>
 
-  <!-- 4. 進出流水帳 -->
+  <!-- 5. 進出流水帳 -->
   <div id="tab-logs" class="tab-panel">
     <div class="card">
       <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;">
@@ -775,17 +909,20 @@
           <input type="date" id="logs-date-end" class="input-box" style="padding:4px 8px; font-size:0.86rem; min-width:130px; flex:none;" onchange="onLogsDateRangeChange()">
         </div>
 
-        <input type="text" id="logs-search" class="input-box" placeholder="🔍 搜尋品名、區域或領用人..." style="padding:5px 10px; font-size:0.86rem; min-width:160px;" oninput="renderLogs()">
+        <input type="text" id="logs-search" class="input-box" placeholder="🔍 搜尋日期、品名、單號、廠商或領用人..." style="padding:5px 10px; font-size:0.86rem; min-width:180px;" oninput="renderLogs()">
 
         <button type="button" class="btn-sm" onclick="resetLogsFilters()">↺ 重設篩選</button>
       </div>
 
       <div id="logs-summary-bar" style="font-size:0.84rem; color:#475569; margin-bottom:8px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px;"></div>
 
+      <!-- 進貨日期分組總覽區塊（於「全部紀錄」或「只看進貨」時顯示，方便查哪天進了哪些材料與數量） -->
+      <div id="logs-inbound-grouped-panel" style="display:none; margin-bottom:14px;"></div>
+
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>時間</th><th>類型</th><th>分類 / 品名</th><th>數量變動</th><th>備註（領用單 / 區域 / 領用人）</th></tr>
+            <tr><th>時間</th><th>類型</th><th>分類 / 品名</th><th>數量變動</th><th>備註（單號 / 廠商 / 區域 / 領用人）</th></tr>
           </thead>
           <tbody id="logs-tbody"></tbody>
         </table>
@@ -793,11 +930,11 @@
     </div>
   </div>
 
-  <!-- 5. 叫貨清單 -->
+  <!-- 6. 叫貨清單 -->
   <div id="tab-order" class="tab-panel">
     <div class="card">
       <div class="card-title">📋 低於基準量・自動叫貨清單</div>
-      <div class="card-desc">可依樓層分類篩選、勾選本次要叫貨的材料，並直接在右側輸入框修改「本次叫貨數量」（叫貨數量以整數為單位，無條件進位）：</div>
+      <div class="card-desc">可依樓層分類篩選、勾選本次要叫貨的材料，並直接在右側輸入框修改「本次叫貨數量」（叫貨數量以整數為單位，無條件進位）；也可點右側「+ 進貨」將材料加入批次進貨單：</div>
 
       <div id="order-filter-bar" class="filter-bar"></div>
 
@@ -846,6 +983,37 @@
         <button class="btn-sm" style="padding:7px 14px;" onclick="closeModal('sync-modal')">取消</button>
         <button class="btn-primary" style="width:auto; padding:7px 18px;" onclick="applySyncConfig()">連線並同步</button>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- 自訂進貨數量 Modal -->
+<div id="stockin-modal" class="modal" onclick="if(event.target===this) closeModal('stockin-modal')">
+  <div class="modal-content" style="max-width:410px;">
+    <h3 style="margin-bottom:8px; color:var(--success);">📥 加入批次進貨單</h3>
+    <input type="hidden" id="stockin-item-id">
+    <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:10px 12px; margin-bottom:12px;">
+      <div style="margin-bottom:4px;">
+        <span class="badge badge-green" id="stockin-item-cat"></span>
+        <strong id="stockin-item-name" style="font-size:1rem;"></strong>
+      </div>
+      <div id="stockin-item-stock-info" style="font-size:0.85rem; color:#166534;"></div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="stockin-qty-input">本次進貨數量（確認入庫後會自動加進總庫存）</label>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <input type="number" id="stockin-qty-input" class="input-box" min="0.5" step="0.5"
+          style="font-size:1.15rem; font-weight:700; color:var(--success); text-align:center;"
+          onkeydown="if(event.key==='Enter') confirmStockInQty()">
+        <span id="stockin-item-unit" style="font-weight:700; font-size:0.95rem;"></span>
+      </div>
+      <div class="quick-qty-grid" id="stockin-quick-btns"></div>
+    </div>
+
+    <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:16px;">
+      <button class="btn-sm" style="padding:7px 14px;" onclick="closeModal('stockin-modal')">取消</button>
+      <button class="btn-success" style="width:auto; padding:7px 18px;" onclick="confirmStockInQty()">加入進貨單</button>
     </div>
   </div>
 </div>
@@ -926,17 +1094,17 @@
   </div>
 </div>
 
-<!-- 領用單詳情 / 列印檢視 Modal -->
+<!-- 領用單 / 進貨單詳情檢視 Modal -->
 <div id="req-detail-modal" class="modal" onclick="if(event.target===this) closeModal('req-detail-modal')">
   <div class="modal-content" style="max-width:560px;">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <h3>📄 領用單明細</h3>
+      <h3 id="req-detail-title">📄 單據明細</h3>
       <span class="badge badge-blue" id="req-detail-id"></span>
     </div>
     <textarea id="req-detail-text" rows="12" readonly style="background:#fff; font-size:0.9rem;"></textarea>
     <div style="display:flex; gap:8px; justify-content:flex-end;">
       <button class="btn-sm" style="padding:7px 14px;" onclick="closeModal('req-detail-modal')">關閉</button>
-      <button class="btn-primary" style="width:auto; padding:7px 16px;" onclick="copyReqDetailText()">📋 一鍵複製此領用單</button>
+      <button class="btn-primary" style="width:auto; padding:7px 16px;" onclick="copyReqDetailText()">📋 一鍵複製此單據</button>
     </div>
   </div>
 </div>
@@ -1035,6 +1203,7 @@
 <datalist id="category-datalist"></datalist>
 <datalist id="picker-datalist"></datalist>
 <datalist id="area-datalist"></datalist>
+<datalist id="vendor-datalist"></datalist>
 <div id="toast-box"></div>
 
 <script>
@@ -1055,7 +1224,7 @@ const firebaseConfig = {
 
 let firebaseApp = null;
 let firebaseDb = null;
-let activeSyncConfig = null; // { code: string, roomKey: string, passHash: string }
+let activeSyncConfig = null;
 let dbRefListener = null;
 let isApplyingRemoteState = false;
 let lastLocalMutationAt = 0;
@@ -1110,6 +1279,7 @@ const DEFAULT_ITEMS = [
 ];
 
 const DEFAULT_PICKERS = ['春哥', '肯特'];
+const DEFAULT_VENDORS = ['中孚', 'Panduit代理商'];
 
 let state = {
   items: [],
@@ -1123,10 +1293,13 @@ let state = {
   ],
   pickers: [...DEFAULT_PICKERS],
   areas: [],
-  requisitions: []
+  vendors: [...DEFAULT_VENDORS],
+  requisitions: [],
+  receivings: []
 };
 
-let batchCart = {};
+let batchCart = {};       // 領用車：{ itemId: qty }
+let batchInCart = {};     // 進貨車：{ itemId: qty }
 let currentOrderCategory = 'ALL';
 let selectedOrderIds = new Set();
 let customOrderQtys = {};
@@ -1236,7 +1409,11 @@ function normalizeParsedState(parsed) {
       ? parsed.pickers
       : [...DEFAULT_PICKERS],
     areas: (parsed && Array.isArray(parsed.areas)) ? parsed.areas : [],
-    requisitions: (parsed && Array.isArray(parsed.requisitions)) ? parsed.requisitions : []
+    vendors: (parsed && Array.isArray(parsed.vendors) && parsed.vendors.length)
+      ? parsed.vendors
+      : [...DEFAULT_VENDORS],
+    requisitions: (parsed && Array.isArray(parsed.requisitions)) ? parsed.requisitions : [],
+    receivings: (parsed && Array.isArray(parsed.receivings)) ? parsed.receivings : []
   };
   if (next.areas.length === 0 && next.requisitions.length > 0) {
     next.areas = [...new Set(next.requisitions.map(r => (r.area || '').trim()).filter(Boolean))];
@@ -1249,8 +1426,10 @@ function refreshActiveTabView() {
   updateCategoryDatalist();
   updatePickerDatalist();
   updateAreaDatalist();
+  updateVendorDatalist();
 
   if (document.getElementById('tab-inventory')?.classList.contains('active')) renderInventory();
+  if (document.getElementById('tab-batch-in')?.classList.contains('active')) renderBatchIn();
   if (document.getElementById('tab-batch')?.classList.contains('active')) renderBatch();
   if (document.getElementById('tab-spools')?.classList.contains('active')) renderSpools();
   if (document.getElementById('tab-logs')?.classList.contains('active')) renderLogs();
@@ -1455,6 +1634,7 @@ function loadState() {
   updateCategoryDatalist();
   updatePickerDatalist();
   updateAreaDatalist();
+  updateVendorDatalist();
 }
 
 function saveState() {
@@ -1464,6 +1644,7 @@ function saveState() {
   updateCategoryDatalist();
   updatePickerDatalist();
   updateAreaDatalist();
+  updateVendorDatalist();
   pushStateToFirebase();
 }
 
@@ -1511,6 +1692,24 @@ function selectAreaName(name) {
   document.getElementById('batch-area').value = name;
 }
 
+function updateVendorDatalist() {
+  const vendors = state.vendors || DEFAULT_VENDORS;
+  const dl = document.getElementById('vendor-datalist');
+  if (dl) {
+    dl.innerHTML = vendors.map(v => `<option value="${v}">`).join('');
+  }
+  const chipsBar = document.getElementById('vendor-chips-bar');
+  if (chipsBar) {
+    chipsBar.innerHTML = vendors.map(v =>
+      `<button type="button" class="picker-chip" onclick="selectVendorName('${v.replace(/'/g, "\\'")}')">${v}</button>`
+    ).join('');
+  }
+}
+
+function selectVendorName(name) {
+  document.getElementById('in-vendor').value = name;
+}
+
 function getLowStockItems() {
   return state.items.filter(i => Number(i.current) < Number(i.min));
 }
@@ -1529,6 +1728,7 @@ function switchTab(tabName) {
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + tabName));
 
   if (tabName === 'inventory') renderInventory();
+  if (tabName === 'batch-in') renderBatchIn();
   if (tabName === 'batch') renderBatch();
   if (tabName === 'spools') renderSpools();
   if (tabName === 'logs') renderLogs();
@@ -1558,7 +1758,9 @@ function renderInventory() {
   tbody.innerHTML = filtered.map(item => {
     const isLow = Number(item.current) < Number(item.min);
     const inCartQty = batchCart[item.id] || 0;
+    const stockInQty = batchInCart[item.id] || 0;
     const pickupBtnText = inCartQty > 0 ? `+ 取貨 (${inCartQty})` : '+ 取貨';
+    const stockInBtnText = stockInQty > 0 ? `+ 進貨 (+${stockInQty})` : '+ 進貨';
     return `
       <tr class="${isLow ? 'low-stock' : ''}">
         <td>
@@ -1571,6 +1773,7 @@ function renderInventory() {
           <div class="qty-ctrl">
             <button class="btn-sm" onclick="adjustStock('${item.id}', -1)">-1</button>
             <button class="btn-sm" onclick="adjustStock('${item.id}', 1)">+1</button>
+            <button class="btn-sm" style="background:#f0fdf4; color:#15803d; border-color:#86efac; font-weight:600;" onclick="openStockInModal('${item.id}')">${stockInBtnText}</button>
             <button class="btn-sm" style="background:#eff6ff; color:#1d4ed8; border-color:#bfdbfe; font-weight:600;" onclick="openPickupModal('${item.id}')">${pickupBtnText}</button>
             <button class="btn-sm" style="color:#475569;" title="修改分類、品名或基準量" onclick="openEditModal('${item.id}')">編輯</button>
           </div>
@@ -1591,9 +1794,384 @@ function adjustStock(id, delta) {
     selectedOrderIds.add(item.id);
     delete customOrderQtys[item.id];
   }
-  addLog(diff > 0 ? '進貨/盤增' : '零星領用', item, diff, '快速微調');
+  addLog(diff > 0 ? '進貨入庫' : '零星領用', item, diff, '快速微調');
   saveState();
   renderInventory();
+}
+
+/* ================= 批次進貨單 / 自動加總庫存 ================= */
+function updateBatchInBadge() {
+  const el = document.getElementById('batch-in-count');
+  if (el) el.textContent = Object.keys(batchInCart).length;
+}
+
+function suggestNextReceivingOrderId(inDate) {
+  const cleanDate = inDate || getTodayStr();
+  const compact = cleanDate.replace(/-/g, '');
+  const sameDay = (state.receivings || []).filter(r => r.date === cleanDate).length + 1;
+  return `RCV-${compact}-${String(sameDay).padStart(2, '0')}`;
+}
+
+function openStockInModal(id, presetQty = null) {
+  const item = state.items.find(i => i.id === id);
+  if (!item) return;
+
+  const curStock = Number(item.current);
+  const inCart = Number(batchInCart[id] || 0);
+  const suggestDeficit = Math.max(1, Math.ceil(Number(item.min) - curStock));
+  const defaultQty = presetQty !== null && Number(presetQty) > 0
+    ? Number(presetQty)
+    : (curStock < Number(item.min) ? suggestDeficit : 10);
+
+  document.getElementById('stockin-item-id').value = id;
+  document.getElementById('stockin-item-cat').textContent = item.category;
+  document.getElementById('stockin-item-name').textContent = item.name;
+  document.getElementById('stockin-item-unit').textContent = item.unit;
+
+  let infoText = `現有庫存：${curStock} ${item.unit} / 基準量：${item.min} ${item.unit}`;
+  if (inCart > 0) {
+    infoText += `（進貨單已有 +${inCart} ${item.unit}）`;
+  }
+  document.getElementById('stockin-item-stock-info').textContent = infoText;
+
+  const inputEl = document.getElementById('stockin-qty-input');
+  inputEl.value = defaultQty;
+
+  const quickNums = [5, 10, 20, 50, 100];
+  if (curStock < Number(item.min) && !quickNums.includes(suggestDeficit)) {
+    quickNums.unshift(suggestDeficit);
+  }
+  document.getElementById('stockin-quick-btns').innerHTML = quickNums.map(n =>
+    `<button type="button" class="quick-qty-btn green" onclick="setStockInQty(${n})">+${n} ${item.unit}</button>`
+  ).join('');
+
+  document.getElementById('stockin-modal').classList.add('open');
+  setTimeout(() => {
+    inputEl.focus();
+    inputEl.select();
+  }, 50);
+}
+
+function setStockInQty(val) {
+  const inputEl = document.getElementById('stockin-qty-input');
+  inputEl.value = val;
+  inputEl.focus();
+}
+
+function confirmStockInQty() {
+  const id = document.getElementById('stockin-item-id').value;
+  const item = state.items.find(i => i.id === id);
+  if (!item) return;
+
+  const qty = Number(document.getElementById('stockin-qty-input').value);
+  if (isNaN(qty) || qty <= 0) {
+    alert('請輸入大於 0 的進貨數量！');
+    return;
+  }
+
+  const prevInCart = Number(batchInCart[id] || 0);
+  batchInCart[id] = Number((prevInCart + qty).toFixed(2));
+
+  updateBatchInBadge();
+  closeModal('stockin-modal');
+  renderInventory();
+  if (document.getElementById('tab-batch-in').classList.contains('active')) {
+    renderBatchIn();
+  }
+
+  const tabBtn = document.getElementById('batch-in-tab-btn');
+  if (tabBtn) {
+    tabBtn.classList.remove('bump');
+    void tabBtn.offsetWidth;
+    tabBtn.classList.add('bump');
+  }
+
+  showToast(`📥 已加入進貨單：[${item.category}] ${item.name} +${qty} ${item.unit}（待入庫累計 +${batchInCart[id]} ${item.unit}）`);
+}
+
+function addItemDirectlyToBatchIn(id, qty = 1) {
+  const item = state.items.find(i => i.id === id);
+  if (!item) return;
+  const prev = Number(batchInCart[id] || 0);
+  batchInCart[id] = Number((prev + Number(qty || 1)).toFixed(2));
+  updateBatchInBadge();
+  renderBatchIn();
+  renderInventory();
+  showToast(`📥 已加入進貨單：${item.name} (+${qty} ${item.unit})`);
+}
+
+function renderQuickAddSearch() {
+  const kw = (document.getElementById('in-quick-search')?.value || '').trim().toLowerCase();
+  const box = document.getElementById('in-quick-add-results');
+  if (!box) return;
+
+  if (!kw) {
+    box.classList.remove('open');
+    box.innerHTML = '';
+    return;
+  }
+
+  const matches = state.items
+    .filter(i => i.name.toLowerCase().includes(kw) || i.category.toLowerCase().includes(kw))
+    .slice(0, 12);
+
+  if (matches.length === 0) {
+    box.innerHTML = '<div style="padding:10px 12px; color:var(--muted); font-size:0.86rem;">找不到符合的材料</div>';
+    box.classList.add('open');
+    return;
+  }
+
+  box.innerHTML = matches.map(item => `
+    <div class="quick-add-row" onclick="addItemDirectlyToBatchIn('${item.id}', 1); closeQuickAddSearch();">
+      <div>
+        <span class="badge">${item.category}</span>
+        <strong>${item.name}</strong>
+        <span style="font-size:0.8rem; color:var(--muted);">（現有 ${item.current} ${item.unit} / 基準 ${item.min} ${item.unit}）</span>
+      </div>
+      <span class="badge badge-green">+ 加入進貨</span>
+    </div>
+  `).join('');
+  box.classList.add('open');
+}
+
+function closeQuickAddSearch() {
+  const box = document.getElementById('in-quick-add-results');
+  const inp = document.getElementById('in-quick-search');
+  if (box) box.classList.remove('open');
+  if (inp) inp.value = '';
+}
+
+function updateBatchInItemQty(id, val) {
+  const qty = Number(val);
+  if (isNaN(qty) || qty <= 0) {
+    delete batchInCart[id];
+    updateBatchInBadge();
+    renderBatchIn();
+    renderInventory();
+    return;
+  }
+  batchInCart[id] = Number(qty.toFixed(2));
+  renderBatchIn();
+}
+
+function clearBatchInCart() {
+  if (Object.keys(batchInCart).length === 0) return;
+  if (!confirm('確定要清空目前尚未入庫的進貨明細嗎？')) return;
+  batchInCart = {};
+  updateBatchInBadge();
+  renderBatchIn();
+  renderInventory();
+}
+
+function renderBatchIn() {
+  const dateInput = document.getElementById('in-date');
+  if (dateInput && !dateInput.value) {
+    dateInput.value = getTodayStr();
+  }
+  const orderIdInput = document.getElementById('in-order-id');
+  if (orderIdInput && !orderIdInput.value.trim()) {
+    orderIdInput.value = suggestNextReceivingOrderId(dateInput ? dateInput.value : getTodayStr());
+  }
+  updateVendorDatalist();
+
+  const ids = Object.keys(batchInCart);
+  const titleEl = document.getElementById('batch-in-summary-title');
+  if (titleEl) {
+    titleEl.textContent = `本次進貨材料明細（${ids.length} 項）`;
+  }
+
+  const container = document.getElementById('batch-in-list');
+  if (ids.length === 0) {
+    container.innerHTML = '<div style="color:var(--muted); padding:16px; text-align:center;">目前進貨明細為空。可使用上方搜尋列加入材料，或從「庫存總表」／「叫貨清單」點擊「+ 進貨」。</div>';
+  } else {
+    container.innerHTML = ids.map(id => {
+      const item = state.items.find(i => i.id === id);
+      if (!item) return '';
+      const addQty = Number(batchInCart[id] || 0);
+      const afterStock = Number((Number(item.current) + addQty).toFixed(2));
+      return `
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; padding:8px 0; border-bottom:1px solid #f1f5f9;">
+          <div>
+            <span class="badge">${item.category}</span>
+            <strong>${item.name}</strong>
+            <span style="font-size:0.82rem; color:var(--muted);">
+              （現有 ${item.current} ${item.unit} → 入庫後 <strong style="color:var(--success);">${afterStock} ${item.unit}</strong>）
+            </span>
+          </div>
+          <div style="display:flex; align-items:center; gap:6px; white-space:nowrap;">
+            <span style="font-size:0.82rem; color:var(--success); font-weight:600;">+</span>
+            <input type="number" value="${addQty}" min="0.5" step="0.5"
+              style="width:78px; padding:4px 6px; border:1px solid #86efac; border-radius:5px; text-align:right; font-weight:700; color:var(--success);"
+              onchange="updateBatchInItemQty('${id}', this.value)">
+            <span style="font-size:0.88rem;">${item.unit}</span>
+            <button class="btn-sm" style="color:var(--danger);" onclick="delete batchInCart['${id}']; updateBatchInBadge(); renderBatchIn(); renderInventory();">移除</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  renderReceivingHistory();
+}
+
+function submitBatchIn() {
+  const ids = Object.keys(batchInCart);
+  if (ids.length === 0) return alert('請先加入要進貨的材料！');
+
+  const rcvDate = document.getElementById('in-date').value || getTodayStr();
+  const orderId = (document.getElementById('in-order-id').value || '').trim() || suggestNextReceivingOrderId(rcvDate);
+  const vendor = (document.getElementById('in-vendor').value || '').trim();
+  const note = (document.getElementById('in-note').value || '').trim();
+
+  const slipItems = [];
+  for (const id of ids) {
+    const item = state.items.find(i => i.id === id);
+    const qty = Number(batchInCart[id]) || 0;
+    if (!item || qty <= 0) continue;
+    slipItems.push({
+      id: item.id,
+      category: item.category,
+      name: item.name,
+      qty,
+      unit: item.unit,
+      prevStock: Number(item.current),
+      nextStock: Number((Number(item.current) + qty).toFixed(2))
+    });
+  }
+
+  if (slipItems.length === 0) return alert('沒有有效的進貨數量！');
+
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2, '0');
+  const min = String(now.getMinutes()).padStart(2, '0');
+  const logTimeStr = `${rcvDate.replace(/-/g, '/')} ${hh}:${min}`;
+
+  const remarkParts = [`[${orderId}]`];
+  if (vendor) remarkParts.push(`廠商:${vendor}`);
+  if (note) remarkParts.push(note);
+  const logRemark = remarkParts.join('｜');
+
+  // 1. 自動加進總庫存數量 + 寫入進出流水帳
+  slipItems.forEach(sItem => {
+    const item = state.items.find(i => i.id === sItem.id);
+    if (item) {
+      item.current = Number((Number(item.current) + sItem.qty).toFixed(2));
+      addLogWithDate('進貨入庫', item, sItem.qty, logRemark, rcvDate, logTimeStr);
+    }
+  });
+
+  if (vendor) {
+    if (!state.vendors) state.vendors = [...DEFAULT_VENDORS];
+    if (!state.vendors.includes(vendor)) {
+      state.vendors.push(vendor);
+    }
+  }
+
+  if (!Array.isArray(state.receivings)) state.receivings = [];
+  state.receivings.unshift({
+    id: orderId,
+    date: rcvDate,
+    vendor,
+    note,
+    items: slipItems
+  });
+
+  batchInCart = {};
+  document.getElementById('in-note').value = '';
+  document.getElementById('in-order-id').value = suggestNextReceivingOrderId(rcvDate);
+  updateBatchInBadge();
+  saveState();
+  renderBatchIn();
+  renderInventory();
+  showToast(`✅ 進貨單 ${orderId} 已入庫（共 ${slipItems.length} 項材料已自動加進總庫存）`);
+}
+
+function formatReceivingText(slip) {
+  const lines = [
+    `【汰換案工程材料進貨入庫單】`,
+    `進貨單號：${slip.id}`,
+    `進貨日期：${slip.date}`
+  ];
+  if (slip.vendor) lines.push(`供應廠商：${slip.vendor}`);
+  if (slip.note) lines.push(`進貨備註：${slip.note}`);
+  lines.push(`------------------------`);
+  slip.items.forEach((it, idx) => {
+    lines.push(`${idx + 1}. [${it.category}] ${it.name} +${it.qty} ${it.unit}（入庫後庫存：${it.nextStock ?? ''} ${it.unit}）`);
+  });
+  lines.push(`------------------------`);
+  lines.push(`共計 ${slip.items.length} 項材料`);
+  return lines.join('\n');
+}
+
+function renderReceivingHistory() {
+  const container = document.getElementById('receiving-history-list');
+  if (!container) return;
+  const list = state.receivings || [];
+  if (list.length === 0) {
+    container.innerHTML = '<div style="color:var(--muted); text-align:center; padding:16px;">尚無已建立的批次進貨單紀錄。</div>';
+    return;
+  }
+
+  container.innerHTML = list.map((slip, idx) => {
+    const tagsHtml = slip.items.map(it =>
+      `<span class="rcv-item-tag">[${it.category}] ${it.name} <strong>+${it.qty}${it.unit}</strong></span>`
+    ).join('');
+    return `
+      <div class="req-slip-card in-card">
+        <div class="req-slip-header">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
+            <span class="badge badge-green">${slip.id}</span>
+            <strong>📅 ${slip.date}</strong>
+            ${slip.vendor ? `<span class="badge">🚚 ${slip.vendor}</span>` : ''}
+            <span class="badge badge-blue">共 ${slip.items.length} 項</span>
+          </div>
+          <div style="display:flex; gap:5px;">
+            <button class="btn-sm" onclick="openReceivingDetailModal(${idx})">查看明細</button>
+            <button class="btn-sm" style="background:#f0fdf4; color:#15803d; border-color:#86efac;" onclick="copySingleReceiving(${idx})">📋 複製單據</button>
+            <button class="btn-sm" style="color:var(--danger);" onclick="deleteReceiving(${idx})">刪除</button>
+          </div>
+        </div>
+        <div class="req-slip-items">
+          <div style="margin-bottom:4px;">${tagsHtml}</div>
+          ${slip.note ? `<div style="color:var(--muted); font-size:0.82rem; margin-top:2px;">備註：${slip.note}</div>` : ''}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function openReceivingDetailModal(idx) {
+  const slip = state.receivings[idx];
+  if (!slip) return;
+  document.getElementById('req-detail-title').textContent = '📥 進貨入庫單明細';
+  document.getElementById('req-detail-id').textContent = slip.id;
+  document.getElementById('req-detail-text').value = formatReceivingText(slip);
+  document.getElementById('req-detail-modal').classList.add('open');
+}
+
+function copySingleReceiving(idx) {
+  const slip = state.receivings[idx];
+  if (!slip) return;
+  navigator.clipboard.writeText(formatReceivingText(slip)).then(() => {
+    showToast(`✅ 已複製進貨單 ${slip.id}！`);
+  });
+}
+
+function deleteReceiving(idx) {
+  const slip = state.receivings[idx];
+  if (!slip) return;
+  if (!confirm(`確定要刪除進貨單「${slip.id}」的紀錄嗎？（註：已加進總庫存的數量不會自動扣除）`)) return;
+  state.receivings.splice(idx, 1);
+  saveState();
+  renderReceivingHistory();
+}
+
+function clearReceivings() {
+  if (!state.receivings || state.receivings.length === 0) return;
+  if (!confirm('確定要清空所有批次進貨單紀錄嗎？')) return;
+  state.receivings = [];
+  saveState();
+  renderReceivingHistory();
 }
 
 /* ================= CSV 下載與上傳匯入 ================= */
@@ -1889,7 +2467,9 @@ function deleteCurrentEditItem() {
   selectedOrderIds.delete(id);
   delete customOrderQtys[id];
   delete batchCart[id];
+  delete batchInCart[id];
   updateBatchBadge();
+  updateBatchInBadge();
   saveState();
   closeModal('edit-modal');
   renderInventory();
@@ -2156,6 +2736,10 @@ function submitBatch() {
   const sameDayCount = (state.requisitions || []).filter(r => r.date === reqDate).length + 1;
   const slipId = `REQ-${dateCompact}-${String(sameDayCount).padStart(2, '0')}`;
 
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2, '0');
+  const min = String(now.getMinutes()).padStart(2, '0');
+  const logTimeStr = `${reqDate.replace(/-/g, '/')} ${hh}:${min}`;
   const logRemark = `[${slipId}] 領用人:${picker}｜區域:${area}${note ? '｜' + note : ''}`;
 
   slipItems.forEach(sItem => {
@@ -2166,7 +2750,7 @@ function submitBatch() {
         selectedOrderIds.add(item.id);
         delete customOrderQtys[item.id];
       }
-      addLog('領用單扣庫', item, -sItem.qty, logRemark);
+      addLogWithDate('領用單扣庫', item, -sItem.qty, logRemark, reqDate, logTimeStr);
     }
   });
 
@@ -2253,6 +2837,7 @@ function renderRequisitionHistory() {
 function openReqDetailModal(idx) {
   const slip = state.requisitions[idx];
   if (!slip) return;
+  document.getElementById('req-detail-title').textContent = '📄 領用單明細';
   document.getElementById('req-detail-id').textContent = slip.id;
   document.getElementById('req-detail-text').value = formatRequisitionText(slip);
   document.getElementById('req-detail-modal').classList.add('open');
@@ -2261,7 +2846,7 @@ function openReqDetailModal(idx) {
 function copyReqDetailText() {
   const text = document.getElementById('req-detail-text').value;
   navigator.clipboard.writeText(text).then(() => {
-    showToast('✅ 已複製領用單內容！');
+    showToast('✅ 已複製單據內容！');
   });
 }
 
@@ -2523,6 +3108,7 @@ function deleteSpool(idx) {
   updateCategoryDatalist();
   updatePickerDatalist();
   updateAreaDatalist();
+  updateVendorDatalist();
 
   if (activeSyncConfig && firebaseDb) {
     const path = getSyncRoomPath(activeSyncConfig);
@@ -2594,6 +3180,10 @@ function addLog(type, item, diff, note) {
   const min = String(now.getMinutes()).padStart(2, '0');
   const dateStr = `${yyyy}-${mm}-${dd}`;
   const timeStr = `${yyyy}/${mm}/${dd} ${hh}:${min}`;
+  addLogWithDate(type, item, diff, note, dateStr, timeStr);
+}
+
+function addLogWithDate(type, item, diff, note, dateStr, timeStr) {
   state.logs.unshift({
     dateStr,
     time: timeStr,
@@ -2608,6 +3198,7 @@ function setLogTypeMode(mode) {
   currentLogTypeMode = mode;
   document.querySelectorAll('#logs-type-bar .pill-btn').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.logMode === mode);
+    btn.classList.toggle('green', btn.dataset.logMode === 'INBOUND' && mode === 'INBOUND');
   });
   renderLogs();
 }
@@ -2634,6 +3225,7 @@ function resetLogsFilters() {
   currentLogTypeMode = 'ALL';
   document.querySelectorAll('#logs-type-bar .pill-btn').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.logMode === 'ALL');
+    btn.classList.remove('green');
   });
   const monthSel = document.getElementById('logs-month-select');
   if (monthSel) monthSel.value = 'ALL';
@@ -2665,11 +3257,61 @@ function getFilteredLogs(overrideMode) {
     if (endDate && (!dateStr || dateStr > endDate)) return false;
 
     if (kw) {
-      const hay = `${l.type || ''} ${l.name || ''} ${l.note || ''} ${l.time || ''}`.toLowerCase();
+      const hay = `${l.type || ''} ${l.name || ''} ${l.note || ''} ${l.time || ''} ${dateStr || ''}`.toLowerCase();
       if (!hay.includes(kw)) return false;
     }
     return true;
   });
+}
+
+function renderInboundGroupedPanel(filteredLogs) {
+  const panel = document.getElementById('logs-inbound-grouped-panel');
+  if (!panel) return;
+
+  const inboundLogs = filteredLogs.filter(isInboundLog);
+  if (currentLogTypeMode === 'OUTBOUND' || inboundLogs.length === 0) {
+    panel.style.display = 'none';
+    panel.innerHTML = '';
+    return;
+  }
+
+  // 依「進貨日期」彙整哪一天進了哪些材料與數量
+  const byDate = {};
+  inboundLogs.forEach(log => {
+    const { dateStr } = parseLogDateInfo(log);
+    const key = dateStr || (String(log.time || '').split(' ')[0]) || '未註明日期';
+    if (!byDate[key]) {
+      byDate[key] = { date: key, entries: [] };
+    }
+    byDate[key].entries.push(log);
+  });
+
+  const dateGroups = Object.values(byDate).sort((a, b) => b.date.localeCompare(a.date));
+
+  panel.style.display = 'block';
+  panel.innerHTML = `
+    <div style="background:#f0fdf4; border:1px solid #86efac; border-radius:8px; padding:12px;">
+      <div style="font-weight:700; font-size:0.92rem; color:#166534; margin-bottom:8px;">
+        📅 進貨日期彙總一覽（共 ${dateGroups.length} 個進貨日、${inboundLogs.length} 筆入庫品項）
+      </div>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        ${dateGroups.map(grp => {
+          const itemChips = grp.entries.map(en =>
+            `<span class="rcv-item-tag">${en.name} <strong>${en.diff}</strong>${en.note ? ` <span style="color:#475569; font-weight:400;">(${en.note})</span>` : ''}</span>`
+          ).join('');
+          return `
+            <div style="background:#fff; border:1px solid #bbf7d0; border-radius:6px; padding:8px 10px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                <strong style="color:#15803d; font-size:0.9rem;">📆 ${grp.date}</strong>
+                <span class="badge badge-green">進貨 ${grp.entries.length} 項</span>
+              </div>
+              <div>${itemChips}</div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  `;
 }
 
 function renderLogs() {
@@ -2701,6 +3343,8 @@ function renderLogs() {
       <span style="font-size:0.8rem; color:var(--muted);">可點擊右上方按鈕將目前篩選或進貨明細匯出為 CSV 清單</span>
     `;
   }
+
+  renderInboundGroupedPanel(filtered);
 
   const tbody = document.getElementById('logs-tbody');
   if (filtered.length === 0) {
@@ -2736,14 +3380,15 @@ function downloadLogsCSV(downloadType) {
     return;
   }
 
-  const headers = ['時間', '月份', '類型', '分類', '材料名稱', '數量變動', '備註'];
+  const headers = ['時間', '日期', '月份', '類型', '分類', '材料名稱', '數量變動', '備註'];
   const rows = targetLogs.map(l => {
-    const { monthStr } = parseLogDateInfo(l);
+    const { dateStr, monthStr } = parseLogDateInfo(l);
     const nameMatch = String(l.name || '').match(/^\[([^\]]+)\]\s*(.*)$/);
     const cat = nameMatch ? nameMatch[1] : '';
     const itemName = nameMatch ? nameMatch[2] : (l.name || '');
     return [
       escapeCsvCell(l.time || ''),
+      escapeCsvCell(dateStr || ''),
       escapeCsvCell(monthStr || ''),
       escapeCsvCell(l.type || ''),
       escapeCsvCell(cat),
@@ -2840,15 +3485,19 @@ function renderOrderSection() {
               </div>
             </div>
           </label>
-          <div class="custom-qty-box">
-            <span style="font-size:0.8rem; color:var(--muted);">叫貨</span>
-            <input type="number" class="custom-qty-input"
-              value="${orderQty}"
-              min="0" step="1"
-              style="${isModified ? 'border-color:#d97706; color:#b45309; background:#fffbeb;' : ''}"
-              oninput="updateCustomOrderQty('${item.id}', this.value)"
-              onchange="normalizeCustomOrderQtyInput('${item.id}', this)">
-            <span style="font-size:0.85rem; font-weight:600;">${item.unit}</span>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <div class="custom-qty-box">
+              <span style="font-size:0.8rem; color:var(--muted);">叫貨</span>
+              <input type="number" class="custom-qty-input"
+                value="${orderQty}"
+                min="0" step="1"
+                style="${isModified ? 'border-color:#d97706; color:#b45309; background:#fffbeb;' : ''}"
+                oninput="updateCustomOrderQty('${item.id}', this.value)"
+                onchange="normalizeCustomOrderQtyInput('${item.id}', this)">
+              <span style="font-size:0.85rem; font-weight:600;">${item.unit}</span>
+            </div>
+            <button type="button" class="btn-sm" style="background:#f0fdf4; color:#15803d; border-color:#86efac; font-weight:600;"
+              onclick="openStockInModal('${item.id}', ${orderQty})">+ 進貨</button>
           </div>
         </div>
       `;
@@ -3017,6 +3666,9 @@ function restoreBackup() {
 loadState();
 initFirebaseAndAutoSync();
 document.getElementById('batch-date').value = getTodayStr();
+document.getElementById('in-date').value = getTodayStr();
+document.getElementById('in-order-id').value = suggestNextReceivingOrderId(getTodayStr());
+updateBatchInBadge();
 renderInventory();
 </script>
 </body>
