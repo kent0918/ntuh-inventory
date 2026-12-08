@@ -1058,6 +1058,7 @@ let firebaseDb = null;
 let activeSyncConfig = null; // { code: string, roomKey: string, passHash: string }
 let dbRefListener = null;
 let isApplyingRemoteState = false;
+let lastLocalMutationAt = 0;
 
 const DEFAULT_ITEMS = [
   { id: 'c1', category: '14F CD', name: 'EMT管(E25)', current: 18, min: 100, unit: '隻' },
@@ -1200,6 +1201,7 @@ function getSyncRoomPath(cfg) {
 }
 
 function normalizeParsedState(parsed) {
+  const hasSpoolsArray = parsed && Array.isArray(parsed.spools);
   const next = {
     items: (parsed && Array.isArray(parsed.items) && parsed.items.length)
       ? parsed.items
@@ -1211,7 +1213,7 @@ function normalizeParsedState(parsed) {
     autoRemoveEmptySpool: (parsed && typeof parsed.autoRemoveEmptySpool === 'boolean')
       ? parsed.autoRemoveEmptySpool
       : true,
-    spools: (parsed && Array.isArray(parsed.spools))
+    spools: hasSpoolsArray
       ? parsed.spools
       : [
           { id: 'sp1', label: '15F AB #1 軸 (CAT6A)', remain: 185, total: 305 },
@@ -1245,17 +1247,23 @@ function refreshActiveTabView() {
 function pushStateToFirebase() {
   if (!activeSyncConfig || !firebaseDb || isApplyingRemoteState) return;
   const path = getSyncRoomPath(activeSyncConfig);
+  const mutationTs = Date.now();
+  lastLocalMutationAt = mutationTs;
+
   setSyncBadge('syncing', '☁️ 同步中...');
   const payload = {
     codeLabel: activeSyncConfig.code,
     hasPassword: !!activeSyncConfig.hasPassword,
     passHash: activeSyncConfig.passHash || '',
-    updatedAt: Date.now(),
+    updatedAt: mutationTs,
     data: state
   };
+
   firebaseDb.ref(path).set(payload)
     .then(() => {
-      setSyncBadge('online', '☁️ 雲端已同步');
+      if (lastLocalMutationAt === mutationTs) {
+        setSyncBadge('online', '☁️ 雲端已同步');
+      }
     })
     .catch(err => {
       console.error('Firebase 寫入失敗：', err);
@@ -1281,36 +1289,38 @@ function attachFirebaseListener(cfg, isInitialConnect = false) {
 
   const cb = (snapshot) => {
     const cloudVal = snapshot.val();
-    if (cloudVal && cloudVal.data) {
+    if (cloudVal && (cloudVal.data || Array.isArray(cloudVal.items))) {
+      const remoteUpdatedAt = Number(cloudVal.updatedAt || 0);
+      if (lastLocalMutationAt > 0 && remoteUpdatedAt > 0 && remoteUpdatedAt < lastLocalMutationAt) {
+        return;
+      }
+      if (lastLocalMutationAt > 0 && (Date.now() - lastLocalMutationAt) < 1200 && remoteUpdatedAt === lastLocalMutationAt) {
+        return;
+      }
+
+      const rawData = cloudVal.data || cloudVal;
       isApplyingRemoteState = true;
-      state = normalizeParsedState(cloudVal.data);
+      state = normalizeParsedState(rawData);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       orderInitialized = false;
       customOrderQtys = {};
       refreshActiveTabView();
       isApplyingRemoteState = false;
       setSyncBadge('online', '☁️ 雲端已同步');
+
       if (isInitialConnect && !welcomedOnce) {
         welcomedOnce = true;
         showToast(`☁️ 已連線序號「${cfg.code}」並同步雲端資料`);
       }
-    } else if (cloudVal && Array.isArray(cloudVal.items)) {
-      // 相容直接存放 state 物件的舊結構
-      isApplyingRemoteState = true;
-      state = normalizeParsedState(cloudVal);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      orderInitialized = false;
-      customOrderQtys = {};
-      refreshActiveTabView();
-      isApplyingRemoteState = false;
-      setSyncBadge('online', '☁️ 雲端已同步');
     } else {
       setSyncBadge('syncing', '☁️ 建立同步空間...');
+      const initTs = Date.now();
+      lastLocalMutationAt = initTs;
       const initPayload = {
         codeLabel: cfg.code,
         hasPassword: !!cfg.hasPassword,
         passHash: cfg.passHash || '',
-        updatedAt: Date.now(),
+        updatedAt: initTs,
         data: state
       };
       ref.set(initPayload)
@@ -2476,10 +2486,14 @@ function editSpoolInfo(idx) {
 }
 
 function deleteSpool(idx) {
+  if (!Array.isArray(state.spools)) return;
   const sp = state.spools[idx];
   if (!sp) return;
   if (!confirm(`確定要刪除線軸「${sp.label}」（剩餘 ${sp.remain} M）嗎？`)) return;
+
+  lastLocalMutationAt = Date.now();
   state.spools.splice(idx, 1);
+  addLog('刪除線軸', { category: '線軸管理', name: sp.label, unit: 'M' }, 0, `剩餘 ${sp.remain} M`);
   saveState();
   renderSpools();
   showToast(`🗑️ 已刪除線軸「${sp.label}」`);
