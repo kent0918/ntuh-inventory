@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>汰換案工程庫存管理系統 v6.1 (Firebase 雲端同步)</title>
+<title>汰換案工程庫存管理系統 v6.2 (序號/密碼雲端同步)</title>
 <style>
   :root {
     --primary: #1e293b;
@@ -75,21 +75,16 @@
     color: #fecaca;
     border-color: rgba(252,165,165,0.45);
   }
-  .user-chip {
+  .room-chip {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    background: rgba(255,255,255,0.12);
-    padding: 3px 10px 3px 4px;
+    background: rgba(255,255,255,0.14);
+    padding: 4px 10px;
     border-radius: 999px;
-    font-size: 0.8rem;
+    font-size: 0.78rem;
     color: #fff;
-  }
-  .user-chip img {
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    object-fit: cover;
+    border: 1px solid rgba(255,255,255,0.22);
   }
   .btn-header {
     background: rgba(255,255,255,0.15);
@@ -103,7 +98,7 @@
     white-space: nowrap;
   }
   .btn-header:hover { background: rgba(255,255,255,0.25); }
-  .btn-google {
+  .btn-sync-setup {
     background: #ffffff;
     color: #0f172a;
     border: none;
@@ -117,7 +112,7 @@
     gap: 6px;
     white-space: nowrap;
   }
-  .btn-google:hover { background: #eff6ff; }
+  .btn-sync-setup:hover { background: #eff6ff; }
 
   .alert-banner {
     background: var(--danger-bg);
@@ -531,6 +526,7 @@
   }
   .form-group { display: flex; flex-direction: column; gap: 4px; }
   .form-label { font-size: 0.82rem; font-weight: 600; color: #475569; }
+  .form-hint { font-size: 0.78rem; color: var(--muted); }
 
   /* Pickup Quick Buttons */
   .quick-qty-grid {
@@ -588,23 +584,19 @@
 </style>
 <!-- Firebase Compat SDK (v10.12.2) -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 </head>
 <body>
 
 <header>
-  <h1>📦 汰換案庫存管理系統 <span style="font-size:0.75rem; background:#334155; padding:2px 6px; border-radius:4px;">v6.1</span></h1>
+  <h1>📦 汰換案庫存管理系統 <span style="font-size:0.75rem; background:#334155; padding:2px 6px; border-radius:4px;">v6.2</span></h1>
   <div class="header-right">
     <span id="cloud-sync-badge" class="sync-badge">☁️ 本機模式</span>
-    <div id="auth-user-chip" class="user-chip" style="display:none;">
-      <img id="auth-user-avatar" src="" alt="avatar" referrerpolicy="no-referrer">
-      <span id="auth-user-name"></span>
-    </div>
-    <button id="google-login-btn" class="btn-google" onclick="loginWithGoogle()">
-      <span>G</span> 使用 Google 登入同步
+    <span id="active-room-chip" class="room-chip" style="display:none;">🔑 序號：<strong id="active-room-code"></strong></span>
+    <button id="sync-setup-btn" class="btn-sync-setup" onclick="openSyncModal()">
+      🔑 序號 / 密碼同步
     </button>
-    <button id="google-logout-btn" class="btn-header" style="display:none;" onclick="logoutGoogle()">登出</button>
+    <button id="disconnect-sync-btn" class="btn-header" style="display:none;" onclick="disconnectSyncRoom()">切回本機</button>
     <button class="btn-header" onclick="openCategoryManagerModal()">管理分類</button>
     <button class="btn-header" onclick="openBackupModal()">備份 / 匯出</button>
   </div>
@@ -670,7 +662,6 @@
       <div class="card-title">📋 批次領料 / 整區施作領用單</div>
       <div class="card-desc">填寫領用人、日期、施工區域與備註，從「庫存總表」加入材料後，確認合併建立一筆領用單並扣除庫存。</div>
 
-      <!-- 領用單表頭欄位 -->
       <div class="req-form-box">
         <div class="req-grid">
           <div class="form-group">
@@ -694,7 +685,6 @@
         </div>
       </div>
 
-      <!-- 待領用材料明細 -->
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
         <strong style="font-size:0.92rem; color:#334155;">本次領用材料明細</strong>
         <button type="button" class="btn-sm" style="color:var(--danger);" onclick="clearBatchCart()">清空明細</button>
@@ -704,7 +694,6 @@
       <button class="btn-primary" onclick="submitBatch()">✅ 確認領料並建立領用單</button>
     </div>
 
-    <!-- 歷史領用單紀錄 -->
     <div class="card">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
         <div class="card-title">🗂️ 已建立領用單紀錄（整區施作彙整）</div>
@@ -720,7 +709,6 @@
       <div class="card-title">🧵 CAT6A / 線軸餘米追蹤</div>
       <div class="card-desc">管理「全新未拆封線軸」數量與「已拆封線軸」剩餘米數（標準 305M/軸），支援增減米數與用完自動移除。</div>
 
-      <!-- 全新線軸庫存區塊 -->
       <div class="spool-new-box">
         <div>
           <div style="font-weight:700; font-size:0.98rem; color:var(--primary);">📦 全新未拆封線軸數量</div>
@@ -739,7 +727,6 @@
         </div>
       </div>
 
-      <!-- 已拆封線軸控制列 -->
       <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid #e2e8f0;">
         <div style="display:flex; flex-wrap:wrap; align-items:center; gap:12px;">
           <strong style="font-size:0.95rem; color:#334155;">📏 已拆封線軸列表</strong>
@@ -767,14 +754,12 @@
         </div>
       </div>
 
-      <!-- 類型快速切換膠囊（全部 / 僅進貨入庫 / 僅領用扣庫） -->
       <div class="filter-bar" id="logs-type-bar" style="margin-bottom:10px;">
         <button type="button" class="pill-btn active" data-log-mode="ALL" onclick="setLogTypeMode('ALL')">全部紀錄</button>
         <button type="button" class="pill-btn" data-log-mode="INBOUND" onclick="setLogTypeMode('INBOUND')">📦 只看進貨 / 入庫明細</button>
         <button type="button" class="pill-btn" data-log-mode="OUTBOUND" onclick="setLogTypeMode('OUTBOUND')">📤 只看領用 / 扣庫明細</button>
       </div>
 
-      <!-- 月份分類與日期期間篩選列 -->
       <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 12px; margin-bottom:12px; display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
         <div style="display:flex; align-items:center; gap:6px;">
           <label for="logs-month-select" style="font-size:0.85rem; font-weight:600; color:#334155;">🗓️ 月份分類：</label>
@@ -795,7 +780,6 @@
         <button type="button" class="btn-sm" onclick="resetLogsFilters()">↺ 重設篩選</button>
       </div>
 
-      <!-- 篩選統計摘要列 -->
       <div id="logs-summary-bar" style="font-size:0.84rem; color:#475569; margin-bottom:8px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px;"></div>
 
       <div class="table-wrap">
@@ -809,16 +793,14 @@
     </div>
   </div>
 
-  <!-- 5. 叫貨清單（分類篩選 + 勾選 + 自訂叫貨數量） -->
+  <!-- 5. 叫貨清單 -->
   <div id="tab-order" class="tab-panel">
     <div class="card">
       <div class="card-title">📋 低於基準量・自動叫貨清單</div>
-      <div class="card-desc">可依樓層分類篩選、勾選本次要叫貨的材料，並直接在右側輸入框修改「本次叫貨數量」（**叫貨數量以整數為單位**，無條件進位）：</div>
+      <div class="card-desc">可依樓層分類篩選、勾選本次要叫貨的材料，並直接在右側輸入框修改「本次叫貨數量」（叫貨數量以整數為單位，無條件進位）：</div>
 
-      <!-- 分類篩選按鈕列 -->
       <div id="order-filter-bar" class="filter-bar"></div>
 
-      <!-- 全選 / 重設建議量 / 計數控制列 -->
       <div class="order-control-bar">
         <label style="cursor:pointer; font-weight:600; display:flex; align-items:center; gap:6px;">
           <input type="checkbox" id="order-select-all" checked onchange="toggleSelectAllOrder(this.checked)">
@@ -830,16 +812,42 @@
         </div>
       </div>
 
-      <!-- 可勾選 + 可改數量材料清單 -->
       <div id="order-checklist-container" class="checklist-box"></div>
 
-      <!-- 即時預覽文字框 -->
       <textarea id="order-preview-textarea" rows="9" readonly></textarea>
 
       <button class="btn-primary" id="copy-order-btn" onclick="copyOrderList()">一鍵複製叫貨清單</button>
     </div>
   </div>
 
+</div>
+
+<!-- 序號 / 密碼同步設定 Modal -->
+<div id="sync-modal" class="modal" onclick="if(event.target===this) closeModal('sync-modal')">
+  <div class="modal-content" style="max-width:440px;">
+    <h3 style="margin-bottom:6px;">🔑 自訂同步序號 / 密碼</h3>
+    <p class="form-hint" style="margin-bottom:14px;">
+      免用 Google 帳號。只要在各裝置輸入相同的「同步序號」（若設了密碼也需相同），即可自動同步庫存；序號會記在瀏覽器中，下次開啟自動連線。
+    </p>
+    <div style="display:flex; flex-direction:column; gap:12px;">
+      <div class="form-group">
+        <label class="form-label" for="sync-code-input">同步序號（必填，建議 4 碼以上）</label>
+        <input type="text" id="sync-code-input" class="input-box" placeholder="例如：NTUH-14F-2026" autocomplete="off"
+          onkeydown="if(event.key==='Enter') applySyncConfig()">
+        <span class="form-hint">可用專案代號、樓層碼或自訂組別序號</span>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="sync-pass-input">保護密碼（選填）</label>
+        <input type="password" id="sync-pass-input" class="input-box" placeholder="不填則免密碼；有填寫則需相同密碼才能連入"
+          onkeydown="if(event.key==='Enter') applySyncConfig()">
+        <span class="form-hint">密碼會以 SHA-256 雜湊處理，不會以明文存為路徑</span>
+      </div>
+      <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:6px;">
+        <button class="btn-sm" style="padding:7px 14px;" onclick="closeModal('sync-modal')">取消</button>
+        <button class="btn-primary" style="width:auto; padding:7px 18px;" onclick="applySyncConfig()">連線並同步</button>
+      </div>
+    </div>
+  </div>
 </div>
 
 <!-- 自訂取貨數量 Modal -->
@@ -1031,6 +1039,7 @@
 
 <script>
 const STORAGE_KEY = 'ntuh_replacement_inventory_v5';
+const SYNC_PREF_KEY = 'ntuh_inventory_sync_room_v1';
 
 // Firebase 設定（kent-workspace）
 const firebaseConfig = {
@@ -1045,15 +1054,12 @@ const firebaseConfig = {
 };
 
 let firebaseApp = null;
-let firebaseAuth = null;
 let firebaseDb = null;
-let currentUser = null;
+let activeSyncConfig = null; // { code: string, roomKey: string, passHash: string }
 let dbRefListener = null;
 let isApplyingRemoteState = false;
 
-// 預設初始資料（完整保留 14F CD、14F AB、15F AB、15北 46 項材料）
 const DEFAULT_ITEMS = [
-  // 14F CD
   { id: 'c1', category: '14F CD', name: 'EMT管(E25)', current: 18, min: 100, unit: '隻' },
   { id: 'c2', category: '14F CD', name: '直接頭(管接)', current: 150, min: 230, unit: '個' },
   { id: 'c3', category: '14F CD', name: '盒接頭', current: 76, min: 250, unit: '個' },
@@ -1078,7 +1084,6 @@ const DEFAULT_ITEMS = [
   { id: 'c22', category: '14F CD', name: 'SD-4545乳白', current: 4, min: 10, unit: '隻' },
   { id: 'c23', category: '14F CD', name: 'ARD-90鋁製', current: 9, min: 10, unit: '隻' },
   { id: 'c24', category: '14F CD', name: 'ARD-120鋁製(9~18條)', current: 7, min: 10, unit: '隻' },
-  // 14F AB
   { id: 'a1', category: '14F AB', name: 'EMT管(E31)', current: 4, min: 60, unit: '隻' },
   { id: 'a2', category: '14F AB', name: '盒接頭', current: 143, min: 200, unit: '個' },
   { id: 'a3', category: '14F AB', name: '大月灣/90度', current: 37, min: 50, unit: '個' },
@@ -1088,7 +1093,6 @@ const DEFAULT_ITEMS = [
   { id: 'a7', category: '14F AB', name: 'BOX雙聯', current: 25, min: 50, unit: '個' },
   { id: 'a8', category: '14F AB', name: 'BOX雙聯2.0', current: 19, min: 20, unit: '個' },
   { id: 'a9', category: '14F AB', name: '1吋葫蘆吊', current: 108, min: 200, unit: '個' },
-  // 15F AB
   { id: 'b1', category: '15F AB', name: 'Panduit CAT6A UTP', current: 0, min: 6, unit: '軸' },
   { id: 'b2', category: '15F AB', name: 'Panduit CAT6A JACK(白)', current: 0, min: 200, unit: '個' },
   { id: 'b3', category: '15F AB', name: 'Panduit 單孔面板', current: 0, min: 150, unit: '個' },
@@ -1099,7 +1103,6 @@ const DEFAULT_ITEMS = [
   { id: 'b8', category: '15F AB', name: 'Panduit CAT6A 28AWG 3M跳線', current: 29, min: 50, unit: '條' },
   { id: 'b9', category: '15F AB', name: 'Panduit CAT6A 28AWG 5M跳線', current: 7, min: 10, unit: '條' },
   { id: 'b10', category: '15F AB', name: 'Panduit Panel空架', current: 0, min: 10, unit: '隻' },
-  // 15北
   { id: 'n1', category: '15北', name: '單孔DVO', current: 4, min: 5, unit: '個' },
   { id: 'n2', category: '15北', name: '雙孔DVO', current: 5, min: 9, unit: '個' },
   { id: 'n3', category: '15北', name: '雙孔面板', current: 15, min: 30, unit: '個' }
@@ -1121,10 +1124,10 @@ let state = {
   requisitions: []
 };
 
-let batchCart = {}; // { itemId: qty }
+let batchCart = {};
 let currentOrderCategory = 'ALL';
 let selectedOrderIds = new Set();
-let customOrderQtys = {}; // { itemId: 自訂叫貨數量 }
+let customOrderQtys = {};
 let orderInitialized = false;
 let parsedCsvRows = [];
 
@@ -1146,7 +1149,28 @@ function showToast(text) {
   setTimeout(() => msg.remove(), 2200);
 }
 
-/* ================= Firebase Google 登入與即時同步 ================= */
+/* ================= 自訂序號 / 密碼雜湊與 Firebase 同步 ================= */
+async function sha256Hex(str) {
+  const enc = new TextEncoder().encode(str);
+  const hashBuf = await crypto.subtle.digest('SHA-256', enc);
+  return Array.from(new Uint8Array(hashBuf))
+    .map(b => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+async function buildSyncConfig(code, password) {
+  const cleanCode = code.trim();
+  const cleanPass = (password || '').trim();
+  const roomKey = await sha256Hex(`ntuh_room::${cleanCode}::${cleanPass}`);
+  const passHash = cleanPass ? await sha256Hex(`ntuh_pass::${cleanPass}`) : '';
+  return {
+    code: cleanCode,
+    roomKey,
+    passHash,
+    hasPassword: !!cleanPass
+  };
+}
+
 function setSyncBadge(status, label) {
   const badge = document.getElementById('cloud-sync-badge');
   if (!badge) return;
@@ -1154,41 +1178,50 @@ function setSyncBadge(status, label) {
   badge.textContent = label;
 }
 
-function getUserCloudPath(uid) {
-  return `users/${uid}/ntuh_replacement_inventory_v6`;
+function updateSyncHeaderUI() {
+  const chip = document.getElementById('active-room-chip');
+  const codeSpan = document.getElementById('active-room-code');
+  const disconnectBtn = document.getElementById('disconnect-sync-btn');
+
+  if (activeSyncConfig && activeSyncConfig.code) {
+    chip.style.display = 'inline-flex';
+    codeSpan.textContent = activeSyncConfig.code + (activeSyncConfig.hasPassword ? ' 🔒' : '');
+    disconnectBtn.style.display = 'inline-block';
+  } else {
+    chip.style.display = 'none';
+    codeSpan.textContent = '';
+    disconnectBtn.style.display = 'none';
+    setSyncBadge('', '☁️ 本機模式');
+  }
 }
 
-function toCleanArray(val, fallbackArr) {
-  if (!val) return Array.isArray(fallbackArr) ? [...fallbackArr] : [];
-  if (Array.isArray(val)) return val.filter(v => v !== null && v !== undefined);
-  if (typeof val === 'object') return Object.values(val).filter(v => v !== null && v !== undefined);
-  return Array.isArray(fallbackArr) ? [...fallbackArr] : [];
+function getSyncRoomPath(cfg) {
+  return `sync_rooms/${cfg.roomKey}`;
 }
 
 function normalizeParsedState(parsed) {
-  const rawSpools = toCleanArray(parsed && parsed.spools, [
-    { id: 'sp1', label: '15F AB #1 軸 (CAT6A)', remain: 185, total: 305 },
-    { id: 'sp2', label: '15F AB #2 軸 (CAT6A)', remain: 305, total: 305 }
-  ]);
-  const rawItems = toCleanArray(parsed && parsed.items, []);
-  const rawLogs = toCleanArray(parsed && parsed.logs, []);
-  const rawReqs = toCleanArray(parsed && parsed.requisitions, []);
-  const rawPickers = toCleanArray(parsed && parsed.pickers, DEFAULT_PICKERS);
-  const rawAreas = toCleanArray(parsed && parsed.areas, []);
-
   const next = {
-    items: rawItems.length ? rawItems : JSON.parse(JSON.stringify(DEFAULT_ITEMS)),
-    logs: rawLogs,
+    items: (parsed && Array.isArray(parsed.items) && parsed.items.length)
+      ? parsed.items
+      : JSON.parse(JSON.stringify(DEFAULT_ITEMS)),
+    logs: (parsed && Array.isArray(parsed.logs)) ? parsed.logs : [],
     newSpools: (parsed && typeof parsed.newSpools === 'number' && !isNaN(parsed.newSpools))
       ? Math.max(0, parsed.newSpools)
       : 2,
     autoRemoveEmptySpool: (parsed && typeof parsed.autoRemoveEmptySpool === 'boolean')
       ? parsed.autoRemoveEmptySpool
       : true,
-    spools: rawSpools,
-    pickers: rawPickers.length ? rawPickers : [...DEFAULT_PICKERS],
-    areas: rawAreas,
-    requisitions: rawReqs
+    spools: (parsed && Array.isArray(parsed.spools))
+      ? parsed.spools
+      : [
+          { id: 'sp1', label: '15F AB #1 軸 (CAT6A)', remain: 185, total: 305 },
+          { id: 'sp2', label: '15F AB #2 軸 (CAT6A)', remain: 305, total: 305 }
+        ],
+    pickers: (parsed && Array.isArray(parsed.pickers) && parsed.pickers.length)
+      ? parsed.pickers
+      : [...DEFAULT_PICKERS],
+    areas: (parsed && Array.isArray(parsed.areas)) ? parsed.areas : [],
+    requisitions: (parsed && Array.isArray(parsed.requisitions)) ? parsed.requisitions : []
   };
   if (next.areas.length === 0 && next.requisitions.length > 0) {
     next.areas = [...new Set(next.requisitions.map(r => (r.area || '').trim()).filter(Boolean))];
@@ -1210,12 +1243,19 @@ function refreshActiveTabView() {
 }
 
 function pushStateToFirebase() {
-  if (!currentUser || !firebaseDb || isApplyingRemoteState) return;
-  const path = getUserCloudPath(currentUser.uid);
+  if (!activeSyncConfig || !firebaseDb || isApplyingRemoteState) return;
+  const path = getSyncRoomPath(activeSyncConfig);
   setSyncBadge('syncing', '☁️ 同步中...');
-  firebaseDb.ref(path).set(state)
+  const payload = {
+    codeLabel: activeSyncConfig.code,
+    hasPassword: !!activeSyncConfig.hasPassword,
+    passHash: activeSyncConfig.passHash || '',
+    updatedAt: Date.now(),
+    data: state
+  };
+  firebaseDb.ref(path).set(payload)
     .then(() => {
-      setSyncBadge('online', '☁️ Google 已同步');
+      setSyncBadge('online', '☁️ 雲端已同步');
     })
     .catch(err => {
       console.error('Firebase 寫入失敗：', err);
@@ -1231,16 +1271,31 @@ function detachFirebaseListener() {
   }
 }
 
-function attachFirebaseListener(user) {
+function attachFirebaseListener(cfg, isInitialConnect = false) {
   detachFirebaseListener();
-  if (!user || !firebaseDb) return;
+  if (!cfg || !firebaseDb) return;
 
-  const ref = firebaseDb.ref(getUserCloudPath(user.uid));
+  const ref = firebaseDb.ref(getSyncRoomPath(cfg));
   setSyncBadge('syncing', '☁️ 連線中...');
+  let welcomedOnce = false;
 
   const cb = (snapshot) => {
     const cloudVal = snapshot.val();
-    if (cloudVal) {
+    if (cloudVal && cloudVal.data) {
+      isApplyingRemoteState = true;
+      state = normalizeParsedState(cloudVal.data);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      orderInitialized = false;
+      customOrderQtys = {};
+      refreshActiveTabView();
+      isApplyingRemoteState = false;
+      setSyncBadge('online', '☁️ 雲端已同步');
+      if (isInitialConnect && !welcomedOnce) {
+        welcomedOnce = true;
+        showToast(`☁️ 已連線序號「${cfg.code}」並同步雲端資料`);
+      }
+    } else if (cloudVal && Array.isArray(cloudVal.items)) {
+      // 相容直接存放 state 物件的舊結構
       isApplyingRemoteState = true;
       state = normalizeParsedState(cloudVal);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -1248,17 +1303,28 @@ function attachFirebaseListener(user) {
       customOrderQtys = {};
       refreshActiveTabView();
       isApplyingRemoteState = false;
-      setSyncBadge('online', '☁️ Google 已同步');
+      setSyncBadge('online', '☁️ 雲端已同步');
     } else {
-      setSyncBadge('syncing', '☁️ 初始化雲端資料...');
-      ref.set(state)
+      setSyncBadge('syncing', '☁️ 建立同步空間...');
+      const initPayload = {
+        codeLabel: cfg.code,
+        hasPassword: !!cfg.hasPassword,
+        passHash: cfg.passHash || '',
+        updatedAt: Date.now(),
+        data: state
+      };
+      ref.set(initPayload)
         .then(() => {
-          setSyncBadge('online', '☁️ Google 已同步');
-          showToast('☁️ 已將本機庫存資料同步至您的 Google 帳號');
+          setSyncBadge('online', '☁️ 雲端已同步');
+          if (isInitialConnect && !welcomedOnce) {
+            welcomedOnce = true;
+            showToast(`✅ 已建立同步序號「${cfg.code}」並上傳目前庫存`);
+          }
         })
         .catch(err => {
-          console.error('初始化雲端資料失敗：', err);
+          console.error('初始化同步空間失敗：', err);
           setSyncBadge('error', '⚠️ 權限或規則受限');
+          showToast('⚠️ 無法寫入 Firebase，請檢查資料庫 Rules');
         });
     }
   };
@@ -1270,88 +1336,79 @@ function attachFirebaseListener(user) {
   dbRefListener = { ref, cb };
 }
 
-function updateAuthUI(user) {
-  const loginBtn = document.getElementById('google-login-btn');
-  const logoutBtn = document.getElementById('google-logout-btn');
-  const chip = document.getElementById('auth-user-chip');
-  const avatar = document.getElementById('auth-user-avatar');
-  const nameSpan = document.getElementById('auth-user-name');
-
-  if (user) {
-    loginBtn.style.display = 'none';
-    logoutBtn.style.display = 'inline-block';
-    chip.style.display = 'inline-flex';
-    nameSpan.textContent = user.displayName || user.email || 'Google 使用者';
-    if (user.photoURL) {
-      avatar.src = user.photoURL;
-      avatar.style.display = 'inline-block';
-    } else {
-      avatar.style.display = 'none';
-    }
-  } else {
-    loginBtn.style.display = 'inline-flex';
-    logoutBtn.style.display = 'none';
-    chip.style.display = 'none';
-    setSyncBadge('', '☁️ 本機模式（未登入）');
-  }
+function openSyncModal() {
+  document.getElementById('sync-code-input').value = activeSyncConfig ? activeSyncConfig.code : '';
+  document.getElementById('sync-pass-input').value = '';
+  document.getElementById('sync-modal').classList.add('open');
+  setTimeout(() => document.getElementById('sync-code-input').focus(), 50);
 }
 
-function initFirebase() {
+async function applySyncConfig() {
+  const code = document.getElementById('sync-code-input').value.trim();
+  const password = document.getElementById('sync-pass-input').value;
+
+  if (!code) {
+    alert('請先輸入「同步序號」！');
+    document.getElementById('sync-code-input').focus();
+    return;
+  }
+
+  if (!firebaseDb) {
+    alert('Firebase 尚未初始化完成，請檢查網路連線後再試。');
+    return;
+  }
+
+  const cfg = await buildSyncConfig(code, password);
+  activeSyncConfig = cfg;
+  localStorage.setItem(SYNC_PREF_KEY, JSON.stringify({
+    code: cfg.code,
+    roomKey: cfg.roomKey,
+    passHash: cfg.passHash,
+    hasPassword: cfg.hasPassword
+  }));
+
+  updateSyncHeaderUI();
+  closeModal('sync-modal');
+  attachFirebaseListener(activeSyncConfig, true);
+}
+
+function disconnectSyncRoom() {
+  detachFirebaseListener();
+  activeSyncConfig = null;
+  localStorage.removeItem(SYNC_PREF_KEY);
+  updateSyncHeaderUI();
+  showToast('已切回本機模式，資料仍保存在本機瀏覽器');
+}
+
+function initFirebaseAndAutoSync() {
   if (typeof firebase === 'undefined') {
     setSyncBadge('error', '⚠️ SDK 載入失敗');
     return;
   }
   try {
     firebaseApp = firebase.apps.length ? firebase.app() : firebase.initializeApp(firebaseConfig);
-    firebaseAuth = firebase.auth();
     firebaseDb = firebase.database();
 
-    firebaseAuth.onAuthStateChanged((user) => {
-      currentUser = user || null;
-      updateAuthUI(currentUser);
-      if (currentUser) {
-        attachFirebaseListener(currentUser);
-      } else {
-        detachFirebaseListener();
+    const savedSync = localStorage.getItem(SYNC_PREF_KEY);
+    if (savedSync) {
+      const parsed = JSON.parse(savedSync);
+      if (parsed && parsed.code && parsed.roomKey) {
+        activeSyncConfig = {
+          code: parsed.code,
+          roomKey: parsed.roomKey,
+          passHash: parsed.passHash || '',
+          hasPassword: !!parsed.hasPassword
+        };
+        updateSyncHeaderUI();
+        attachFirebaseListener(activeSyncConfig, true);
+        return;
       }
-    });
+    }
+    updateSyncHeaderUI();
   } catch (e) {
     console.error('Firebase 初始化例外：', e);
     setSyncBadge('error', '⚠️ Firebase 設定異常');
   }
-}
-
-function loginWithGoogle() {
-  if (!firebaseAuth) {
-    alert('Firebase 尚未初始化完成，請稍後再試或檢查網路連線。');
-    return;
-  }
-  const provider = new firebase.auth.GoogleAuthProvider();
-  provider.setCustomParameters({ prompt: 'select_account' });
-
-  firebaseAuth.signInWithPopup(provider)
-    .then((result) => {
-      showToast(`✅ 已登入 Google 帳號：${result.user.displayName || result.user.email}`);
-    })
-    .catch((err) => {
-      console.error('Google 登入錯誤：', err);
-      if (err.code === 'auth/unauthorized-domain') {
-        alert('此網域尚未在 Firebase Authentication → Settings → Authorized domains 授權，請加入您的網域後再試。');
-      } else if (err.code !== 'auth/popup-closed-by-user') {
-        alert('Google 登入失敗：' + (err.message || err.code));
-      }
-    });
-}
-
-function logoutGoogle() {
-  if (!firebaseAuth) return;
-  firebaseAuth.signOut()
-    .then(() => {
-      showToast('已登出 Google 帳號，目前切換為本機模式');
-    })
-    .catch(err => {
-      console.error('登出失敗：', err);
-    });
 }
 
 /* ================= 本機與雲端狀態存取 ================= */
@@ -1376,7 +1433,6 @@ function loadState() {
 }
 
 function saveState() {
-  state.spools = toCleanArray(state.spools, []);
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   updateLowStockBanner();
   updateCategoryDatalist();
@@ -2210,8 +2266,6 @@ function clearRequisitions() {
 
 /* ================= 線軸餘米 ================= */
 function renderSpools() {
-  state.spools = toCleanArray(state.spools, []);
-
   const newInput = document.getElementById('new-spool-count-input');
   if (newInput) {
     newInput.value = Number(state.newSpools || 0);
@@ -2283,13 +2337,12 @@ function adjustNewSpools(delta) {
 }
 
 function openNewSpoolToActive() {
-  state.spools = toCleanArray(state.spools, []);
   const cur = Number(state.newSpools || 0);
   if (cur <= 0) {
     alert('目前全新線軸數量為 0 軸，請先增加全新線軸數量，或使用右側「+ 手動新增線軸」。');
     return;
   }
-  const nextNum = state.spools.length + 1;
+  const nextNum = (state.spools ? state.spools.length : 0) + 1;
   const label = prompt('請輸入新拆封線軸的名稱／區域標示：', `15F AB #${nextNum} 軸 (CAT6A)`);
   if (label === null) return;
   const cleanLabel = label.trim() || `新拆封線軸 #${nextNum} (CAT6A)`;
@@ -2308,8 +2361,7 @@ function openNewSpoolToActive() {
 }
 
 function addCustomActiveSpool() {
-  state.spools = toCleanArray(state.spools, []);
-  const nextNum = state.spools.length + 1;
+  const nextNum = (state.spools ? state.spools.length : 0) + 1;
   const label = prompt('請輸入線軸名稱／區域標示：', `15F AB #${nextNum} 軸 (CAT6A)`);
   if (label === null) return;
   const cleanLabel = label.trim() || `線軸 #${nextNum} (CAT6A)`;
@@ -2341,7 +2393,6 @@ function toggleAutoRemoveEmptySpool(checked) {
 }
 
 function adjustSpoolMeters(idx, sign) {
-  state.spools = toCleanArray(state.spools, []);
   const sp = state.spools[idx];
   if (!sp) return;
   const inputEl = document.getElementById('use-spool-' + idx);
@@ -2379,7 +2430,6 @@ function adjustSpoolMeters(idx, sign) {
 }
 
 function setSpoolExactRemain(idx) {
-  state.spools = toCleanArray(state.spools, []);
   const sp = state.spools[idx];
   if (!sp) return;
   const valStr = prompt(`請直接輸入「${sp.label}」目前實際剩餘米數（輸入 0 代表已用完）：`, String(sp.remain));
@@ -2414,7 +2464,6 @@ function setSpoolExactRemain(idx) {
 }
 
 function editSpoolInfo(idx) {
-  state.spools = toCleanArray(state.spools, []);
   const sp = state.spools[idx];
   if (!sp) return;
   const newLabel = prompt('修改線軸名稱／區域標示：', sp.label);
@@ -2427,25 +2476,17 @@ function editSpoolInfo(idx) {
 }
 
 function deleteSpool(idx) {
-  state.spools = toCleanArray(state.spools, []);
   const sp = state.spools[idx];
   if (!sp) return;
   if (!confirm(`確定要刪除線軸「${sp.label}」（剩餘 ${sp.remain} M）嗎？`)) return;
-
-  addLog('刪除線軸', { category: '線軸管理', name: sp.label, unit: 'M' }, 0, `刪除時剩餘 ${sp.remain} M`);
   state.spools.splice(idx, 1);
-
-  if (currentUser && firebaseDb) {
-    firebaseDb.ref(`${getUserCloudPath(currentUser.uid)}/spools`).remove().catch(() => {});
-  }
-
   saveState();
   renderSpools();
   showToast(`🗑️ 已刪除線軸「${sp.label}」`);
 }
 
 /* ================= 進出流水帳 ================= */
-let currentLogTypeMode = 'ALL'; // 'ALL' | 'INBOUND' | 'OUTBOUND'
+let currentLogTypeMode = 'ALL';
 
 function parseLogDateInfo(logEntry) {
   if (logEntry.dateStr && /^\d{4}-\d{2}-\d{2}$/.test(logEntry.dateStr)) {
@@ -2687,7 +2728,7 @@ function clearLogs() {
   }
 }
 
-/* ================= 叫貨清單（分類篩選 + 勾選 + 自訂數量） ================= */
+/* ================= 叫貨清單 ================= */
 function getOrderQty(item) {
   if (customOrderQtys[item.id] !== undefined && customOrderQtys[item.id] !== '') {
     return Math.max(0, Math.round(Number(customOrderQtys[item.id])));
@@ -2914,7 +2955,7 @@ function restoreBackup() {
 
 // 啟動系統
 loadState();
-initFirebase();
+initFirebaseAndAutoSync();
 document.getElementById('batch-date').value = getTodayStr();
 renderInventory();
 </script>
