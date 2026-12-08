@@ -1116,6 +1116,7 @@ let state = {
   logs: [],
   newSpools: 2,
   autoRemoveEmptySpool: true,
+  spoolsEmpty: false,
   spools: [
     { id: 'sp1', label: '15F AB #1 軸 (CAT6A)', remain: 185, total: 305 },
     { id: 'sp2', label: '15F AB #2 軸 (CAT6A)', remain: 305, total: 305 }
@@ -1201,7 +1202,23 @@ function getSyncRoomPath(cfg) {
 }
 
 function normalizeParsedState(parsed) {
-  const hasSpoolsArray = parsed && Array.isArray(parsed.spools);
+  const rawSpools = parsed && parsed.spools;
+  const explicitlyEmpty = Boolean(parsed && parsed.spoolsEmpty === true);
+
+  let normalizedSpools;
+  if (Array.isArray(rawSpools)) {
+    normalizedSpools = rawSpools.filter(Boolean);
+  } else if (rawSpools && typeof rawSpools === 'object') {
+    normalizedSpools = Object.values(rawSpools).filter(Boolean);
+  } else if (explicitlyEmpty) {
+    normalizedSpools = [];
+  } else {
+    normalizedSpools = [
+      { id: 'sp1', label: '15F AB #1 軸 (CAT6A)', remain: 185, total: 305 },
+      { id: 'sp2', label: '15F AB #2 軸 (CAT6A)', remain: 305, total: 305 }
+    ];
+  }
+
   const next = {
     items: (parsed && Array.isArray(parsed.items) && parsed.items.length)
       ? parsed.items
@@ -1213,12 +1230,8 @@ function normalizeParsedState(parsed) {
     autoRemoveEmptySpool: (parsed && typeof parsed.autoRemoveEmptySpool === 'boolean')
       ? parsed.autoRemoveEmptySpool
       : true,
-    spools: hasSpoolsArray
-      ? parsed.spools
-      : [
-          { id: 'sp1', label: '15F AB #1 軸 (CAT6A)', remain: 185, total: 305 },
-          { id: 'sp2', label: '15F AB #2 軸 (CAT6A)', remain: 305, total: 305 }
-        ],
+    spools: normalizedSpools,
+    spoolsEmpty: normalizedSpools.length === 0,
     pickers: (parsed && Array.isArray(parsed.pickers) && parsed.pickers.length)
       ? parsed.pickers
       : [...DEFAULT_PICKERS],
@@ -1246,6 +1259,7 @@ function refreshActiveTabView() {
 
 function pushStateToFirebase() {
   if (!activeSyncConfig || !firebaseDb || isApplyingRemoteState) return;
+  state.spoolsEmpty = Array.isArray(state.spools) && state.spools.length === 0;
   const path = getSyncRoomPath(activeSyncConfig);
   const mutationTs = Date.now();
   lastLocalMutationAt = mutationTs;
@@ -1316,6 +1330,7 @@ function attachFirebaseListener(cfg, isInitialConnect = false) {
       setSyncBadge('syncing', '☁️ 建立同步空間...');
       const initTs = Date.now();
       lastLocalMutationAt = initTs;
+      state.spoolsEmpty = Array.isArray(state.spools) && state.spools.length === 0;
       const initPayload = {
         codeLabel: cfg.code,
         hasPassword: !!cfg.hasPassword,
@@ -1443,6 +1458,7 @@ function loadState() {
 }
 
 function saveState() {
+  state.spoolsEmpty = Array.isArray(state.spools) && state.spools.length === 0;
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   updateLowStockBanner();
   updateCategoryDatalist();
@@ -2358,12 +2374,14 @@ function openNewSpoolToActive() {
   const cleanLabel = label.trim() || `新拆封線軸 #${nextNum} (CAT6A)`;
 
   state.newSpools = cur - 1;
+  if (!Array.isArray(state.spools)) state.spools = [];
   state.spools.push({
     id: 'sp_' + Date.now(),
     label: cleanLabel,
     remain: 305,
     total: 305
   });
+  state.spoolsEmpty = false;
   addLog('線軸拆封', { category: '線軸管理', name: cleanLabel, unit: 'M' }, 305, `全新線軸 -1（剩 ${state.newSpools} 軸）`);
   saveState();
   renderSpools();
@@ -2385,12 +2403,14 @@ function addCustomActiveSpool() {
   }
   const totalMeters = Math.max(305, initMeters);
 
+  if (!Array.isArray(state.spools)) state.spools = [];
   state.spools.push({
     id: 'sp_' + Date.now(),
     label: cleanLabel,
     remain: initMeters,
     total: totalMeters
   });
+  state.spoolsEmpty = false;
   addLog('新增線軸', { category: '線軸管理', name: cleanLabel, unit: 'M' }, initMeters, '手動新增餘米追蹤');
   saveState();
   renderSpools();
@@ -2428,6 +2448,7 @@ function adjustSpoolMeters(idx, sign) {
   if (sp.remain <= 0 && state.autoRemoveEmptySpool !== false) {
     const finishedLabel = sp.label;
     state.spools.splice(idx, 1);
+    state.spoolsEmpty = state.spools.length === 0;
     saveState();
     renderSpools();
     showToast(`✅「${finishedLabel}」已全數用完並自動消失`);
@@ -2463,6 +2484,7 @@ function setSpoolExactRemain(idx) {
   if (sp.remain <= 0 && state.autoRemoveEmptySpool !== false) {
     const finishedLabel = sp.label;
     state.spools.splice(idx, 1);
+    state.spoolsEmpty = state.spools.length === 0;
     saveState();
     renderSpools();
     showToast(`✅「${finishedLabel}」餘米歸 0 並已自動消失`);
@@ -2491,10 +2513,34 @@ function deleteSpool(idx) {
   if (!sp) return;
   if (!confirm(`確定要刪除線軸「${sp.label}」（剩餘 ${sp.remain} M）嗎？`)) return;
 
-  lastLocalMutationAt = Date.now();
   state.spools.splice(idx, 1);
+  state.spoolsEmpty = state.spools.length === 0;
   addLog('刪除線軸', { category: '線軸管理', name: sp.label, unit: 'M' }, 0, `剩餘 ${sp.remain} M`);
-  saveState();
+
+  lastLocalMutationAt = Date.now();
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  updateLowStockBanner();
+  updateCategoryDatalist();
+  updatePickerDatalist();
+  updateAreaDatalist();
+
+  if (activeSyncConfig && firebaseDb) {
+    const path = getSyncRoomPath(activeSyncConfig);
+    setSyncBadge('syncing', '☁️ 同步中...');
+    firebaseDb.ref(path).set({
+      codeLabel: activeSyncConfig.code,
+      hasPassword: !!activeSyncConfig.hasPassword,
+      passHash: activeSyncConfig.passHash || '',
+      updatedAt: lastLocalMutationAt,
+      data: state
+    }).then(() => {
+      setSyncBadge('online', '☁️ 雲端已同步');
+    }).catch(err => {
+      console.error('刪除線軸同步失敗：', err);
+      setSyncBadge('error', '⚠️ 同步失敗');
+    });
+  }
+
   renderSpools();
   showToast(`🗑️ 已刪除線軸「${sp.label}」`);
 }
