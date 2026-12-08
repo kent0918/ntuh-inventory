@@ -1018,4 +1018,2696 @@
 </div>
 
 <!-- 自訂取貨數量 Modal -->
-<div id="pickup-modal" class
+<div id="pickup-modal" class="modal" onclick="if(event.target===this) closeModal('pickup-modal')">
+  <div class="modal-content" style="max-width:400px;">
+    <h3 style="margin-bottom:8px;">📦 輸入取貨數量</h3>
+    <input type="hidden" id="pickup-item-id">
+    <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 12px; margin-bottom:12px;">
+      <div style="margin-bottom:4px;">
+        <span class="badge" id="pickup-item-cat"></span>
+        <strong id="pickup-item-name" style="font-size:1rem;"></strong>
+      </div>
+      <div id="pickup-item-stock-info" style="font-size:0.85rem; color:var(--muted);"></div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="pickup-qty-input">本次加入取貨單數量</label>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <input type="number" id="pickup-qty-input" class="input-box" min="0.5" step="0.5"
+          style="font-size:1.15rem; font-weight:700; color:var(--accent); text-align:center;"
+          onkeydown="if(event.key==='Enter') confirmPickupQty()">
+        <span id="pickup-item-unit" style="font-weight:700; font-size:0.95rem;"></span>
+      </div>
+      <div class="quick-qty-grid" id="pickup-quick-btns"></div>
+    </div>
+
+    <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:16px;">
+      <button class="btn-sm" style="padding:7px 14px;" onclick="closeModal('pickup-modal')">取消</button>
+      <button class="btn-primary" style="width:auto; padding:7px 18px;" onclick="confirmPickupQty()">加入取貨單</button>
+    </div>
+  </div>
+</div>
+
+<!-- CSV 上傳匯入 Modal -->
+<div id="csv-upload-modal" class="modal" onclick="if(event.target===this) closeModal('csv-upload-modal')">
+  <div class="modal-content" style="max-width:600px;">
+    <h3 style="margin-bottom:6px;">📤 上傳 CSV 匯入庫存項目</h3>
+    <p style="font-size:0.85rem; color:var(--muted); margin-bottom:10px;">
+      支援 Excel 編輯後儲存的 CSV 檔案（自動辨識 UTF-8 與 Big5 編碼）。<br>
+      欄位順序：<strong>分類, 材料名稱, 現有庫存, 基準量, 單位</strong>
+    </p>
+
+    <div style="background:#f8fafc; border:1px dashed #94a3b8; border-radius:8px; padding:12px; margin-bottom:12px;">
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+        <input type="file" id="csv-file-input" accept=".csv,text/csv" onchange="handleCsvFileSelect(event)" style="font-size:0.88rem;">
+        <button type="button" class="btn-csv" onclick="downloadInventoryCSV()">📥 先下載目前 CSV</button>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:6px; font-size:0.86rem;">
+        <label style="cursor:pointer; display:flex; align-items:center; gap:6px;">
+          <input type="radio" name="csv-import-mode" value="merge" checked onchange="refreshCsvPreview()">
+          <span><strong>更新並新增（建議）</strong>：同「分類＋名稱」更新庫存與基準量，新項目自動加入，保留其餘舊資料</span>
+        </label>
+        <label style="cursor:pointer; display:flex; align-items:center; gap:6px;">
+          <input type="radio" name="csv-import-mode" value="replace" onchange="refreshCsvPreview()">
+          <span><strong>完全覆蓋總表</strong>：清空目前庫存總表，完全以本次上傳的 CSV 內容取代</span>
+        </label>
+      </div>
+    </div>
+
+    <div id="csv-preview-box" style="display:none; margin-bottom:12px;">
+      <div id="csv-preview-summary" style="font-size:0.85rem; font-weight:600; color:var(--accent); margin-bottom:6px;"></div>
+      <div class="table-wrap" style="max-height:200px; border:1px solid #e2e8f0; border-radius:6px;">
+        <table>
+          <thead>
+            <tr><th>狀態</th><th>分類</th><th>材料名稱</th><th>現有庫存</th><th>基準量</th><th>單位</th></tr>
+          </thead>
+          <tbody id="csv-preview-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div style="display:flex; gap:8px; justify-content:flex-end;">
+      <button class="btn-sm" style="padding:7px 14px;" onclick="closeModal('csv-upload-modal')">取消</button>
+      <button class="btn-primary" id="confirm-csv-btn" style="width:auto; padding:7px 18px;" onclick="confirmCsvImport()" disabled>確認匯入</button>
+    </div>
+  </div>
+</div>
+
+<!-- 領用單 / 進貨單詳情檢視 Modal -->
+<div id="req-detail-modal" class="modal" onclick="if(event.target===this) closeModal('req-detail-modal')">
+  <div class="modal-content" style="max-width:560px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h3 id="req-detail-title">📄 單據明細</h3>
+      <span class="badge badge-blue" id="req-detail-id"></span>
+    </div>
+    <textarea id="req-detail-text" rows="12" readonly style="background:#fff; font-size:0.9rem;"></textarea>
+    <div style="display:flex; gap:8px; justify-content:flex-end;">
+      <button class="btn-sm" style="padding:7px 14px;" onclick="closeModal('req-detail-modal')">關閉</button>
+      <button class="btn-primary" style="width:auto; padding:7px 16px;" onclick="copyReqDetailText()">📋 一鍵複製此單據</button>
+    </div>
+  </div>
+</div>
+
+<!-- 新增品項 Modal -->
+<div id="add-modal" class="modal">
+  <div class="modal-content">
+    <h3 style="margin-bottom:12px;">新增庫存材料</h3>
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <div class="form-group">
+        <span class="form-label">分類（可直接輸入新分類，或從下方清單選取）</span>
+        <input type="text" id="new-cat" class="input-box" list="category-datalist" placeholder="例如：14F CD、15F AB、五金耗材">
+      </div>
+      <div class="form-group">
+        <span class="form-label">材料名稱</span>
+        <input type="text" id="new-name" class="input-box" placeholder="例如：EMT管(E25)">
+      </div>
+      <div style="display:flex; gap:8px;">
+        <input type="number" id="new-cur" class="input-box" placeholder="現有數量" step="0.5">
+        <input type="number" id="new-min" class="input-box" placeholder="基準量" step="0.5">
+        <input type="text" id="new-unit" class="input-box" placeholder="單位（隻/個/捲）" style="width:100px;">
+      </div>
+      <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:8px;">
+        <button class="btn-sm" onclick="closeModal('add-modal')">取消</button>
+        <button class="btn-primary" style="width:auto; padding:7px 16px;" onclick="addNewItem()">儲存新增</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 編輯單筆材料（含修改分類） Modal -->
+<div id="edit-modal" class="modal">
+  <div class="modal-content">
+    <h3 style="margin-bottom:12px;">✏️ 修改材料資訊與分類</h3>
+    <input type="hidden" id="edit-id">
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <div class="form-group">
+        <span class="form-label">所屬分類（可手動修改為任意分類名稱，或選擇現有分類）</span>
+        <input type="text" id="edit-cat" class="input-box" list="category-datalist" placeholder="輸入或選擇分類">
+      </div>
+      <div class="form-group">
+        <span class="form-label">材料名稱</span>
+        <input type="text" id="edit-name" class="input-box" placeholder="材料名稱">
+      </div>
+      <div style="display:flex; gap:8px;">
+        <div class="form-group" style="flex:1;">
+          <span class="form-label">現有庫存</span>
+          <input type="number" id="edit-cur" class="input-box" step="0.5">
+        </div>
+        <div class="form-group" style="flex:1;">
+          <span class="form-label">基準量</span>
+          <input type="number" id="edit-min" class="input-box" step="0.5">
+        </div>
+        <div class="form-group" style="width:100px;">
+          <span class="form-label">單位</span>
+          <input type="text" id="edit-unit" class="input-box">
+        </div>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px;">
+        <button class="btn-sm" style="color:var(--danger); border-color:#fecaca; background:#fef2f2;" onclick="deleteCurrentEditItem()">🗑️ 刪除此品項</button>
+        <div style="display:flex; gap:8px;">
+          <button class="btn-sm" onclick="closeModal('edit-modal')">取消</button>
+          <button class="btn-primary" style="width:auto; padding:7px 16px;" onclick="saveEditItem()">儲存修改</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 批次管理 / 重新命名分類 Modal -->
+<div id="cat-manager-modal" class="modal">
+  <div class="modal-content">
+    <h3 style="margin-bottom:6px;">🏷️ 分類名稱批次管理</h3>
+    <p style="font-size:0.84rem; color:var(--muted); margin-bottom:12px;">可將整個分類一次改名（例如將「15北」改為「15F 北區」），該分類下的所有材料會自動同步更新：</p>
+    <div id="cat-manager-list" style="max-height:280px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; margin-bottom:12px;"></div>
+    <div style="display:flex; justify-content:flex-end;">
+      <button class="btn-sm" onclick="closeModal('cat-manager-modal')">完成關閉</button>
+    </div>
+  </div>
+</div>
+
+<!-- 備份 / 匯出 Modal -->
+<div id="backup-modal" class="modal" onclick="if(event.target===this) closeModal('backup-modal')">
+  <div class="modal-content">
+    <h3 style="margin-bottom:6px;">💾 備份 / 匯入資料 (JSON)</h3>
+    <p style="font-size:0.85rem; color:var(--muted); margin-bottom:10px;">可直接下載 `.json` 備份檔保存，或選取備份檔／貼上 JSON 還原：</p>
+    <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; padding:8px 10px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px;">
+      <button type="button" class="btn-sm" style="background:#16a34a; color:#fff; border:none; padding:6px 12px; font-weight:600;" onclick="downloadBackupFile()">📥 下載備份檔 (.json)</button>
+      <label class="btn-csv" style="cursor:pointer; margin:0;">
+        📂 選擇 JSON 檔還原
+        <input type="file" id="backup-file-input" accept=".json,application/json" style="display:none;" onchange="handleBackupFileSelect(event)">
+      </label>
+    </div>
+    <textarea id="backup-json" rows="7"></textarea>
+    <div style="display:flex; gap:8px; justify-content:flex-end;">
+      <button class="btn-sm" onclick="closeModal('backup-modal')">關閉</button>
+      <button class="btn-sm" onclick="copyBackup()">複製備份</button>
+      <button class="btn-primary" style="width:auto; padding:7px 14px;" onclick="restoreBackup()">匯入覆蓋</button>
+    </div>
+  </div>
+</div>
+
+<datalist id="category-datalist"></datalist>
+<datalist id="picker-datalist"></datalist>
+<datalist id="area-datalist"></datalist>
+<datalist id="vendor-datalist"></datalist>
+<div id="toast-box"></div>
+
+<script>
+const STORAGE_KEY = 'ntuh_replacement_inventory_v5';
+const SYNC_PREF_KEY = 'ntuh_inventory_sync_room_v1';
+
+// Firebase 設定（kent-workspace）
+const firebaseConfig = {
+  apiKey: "AIzaSyChua6Tudk8LIckZ7mn03RXnAT83BanzTY",
+  authDomain: "kent-workspace.firebaseapp.com",
+  databaseURL: "https://kent-workspace-default-rtdb.firebaseio.com",
+  projectId: "kent-workspace",
+  storageBucket: "kent-workspace.firebasestorage.app",
+  messagingSenderId: "309441104197",
+  appId: "1:309441104197:web:a386212205c7b14a69d62c",
+  measurementId: "G-G5DBDE2989"
+};
+
+let firebaseApp = null;
+let firebaseDb = null;
+let activeSyncConfig = null;
+let dbRefListener = null;
+let isApplyingRemoteState = false;
+let lastLocalMutationAt = 0;
+
+const DEFAULT_ITEMS = [
+  { id: 'c1', category: '14F CD', name: 'EMT管(E25)', current: 18, min: 100, unit: '隻' },
+  { id: 'c2', category: '14F CD', name: '直接頭(管接)', current: 150, min: 230, unit: '個' },
+  { id: 'c3', category: '14F CD', name: '盒接頭', current: 76, min: 250, unit: '個' },
+  { id: 'c4', category: '14F CD', name: '大月灣90度', current: 41, min: 50, unit: '個' },
+  { id: 'c5', category: '14F CD', name: '45度灣', current: 42, min: 200, unit: '個' },
+  { id: 'c6', category: '14F CD', name: 'S灣', current: 44, min: 50, unit: '個' },
+  { id: 'c7', category: '14F CD', name: '金屬軟管包覆', current: 1, min: 6, unit: '捲' },
+  { id: 'c8', category: '14F CD', name: '牙圈', current: 196, min: 250, unit: '個' },
+  { id: 'c9', category: '14F CD', name: '金屬軟管盒接', current: 93, min: 100, unit: '個' },
+  { id: 'c10', category: '14F CD', name: '金屬軟管轉接', current: 149, min: 250, unit: '個' },
+  { id: 'c11', category: '14F CD', name: 'BOX雙聯', current: 15, min: 50, unit: '個' },
+  { id: 'c12', category: '14F CD', name: '六分葫蘆吊', current: 88, min: 200, unit: '個' },
+  { id: 'c13', category: '14F CD', name: '六分P夾', current: 51, min: 100, unit: '個' },
+  { id: 'c14', category: '14F CD', name: '三分凸緣螺母', current: 5, min: 500, unit: '個' },
+  { id: 'c15', category: '14F CD', name: '牙條直接', current: 28, min: 50, unit: '個' },
+  { id: 'c16', category: '14F CD', name: '雙連盲蓋(歐風)', current: 40, min: 50, unit: '片' },
+  { id: 'c17', category: '14F CD', name: '單連盲蓋(歐風)', current: 0, min: 50, unit: '片' },
+  { id: 'c18', category: '14F CD', name: '新式三片式NK釘', current: 0, min: 1, unit: '盒' },
+  { id: 'c19', category: '14F CD', name: '單聯鋁盒無孔', current: 0, min: 30, unit: '個' },
+  { id: 'c20', category: '14F CD', name: '斬斷螺絲', current: 490, min: 500, unit: '顆' },
+  { id: 'c21', category: '14F CD', name: '矽利康', current: 2, min: 3, unit: '隻' },
+  { id: 'c22', category: '14F CD', name: 'SD-4545乳白', current: 4, min: 10, unit: '隻' },
+  { id: 'c23', category: '14F CD', name: 'ARD-90鋁製', current: 9, min: 10, unit: '隻' },
+  { id: 'c24', category: '14F CD', name: 'ARD-120鋁製(9~18條)', current: 7, min: 10, unit: '隻' },
+  { id: 'a1', category: '14F AB', name: 'EMT管(E31)', current: 4, min: 60, unit: '隻' },
+  { id: 'a2', category: '14F AB', name: '盒接頭', current: 143, min: 200, unit: '個' },
+  { id: 'a3', category: '14F AB', name: '大月灣/90度', current: 37, min: 50, unit: '個' },
+  { id: 'a4', category: '14F AB', name: '45度灣', current: 81, min: 100, unit: '個' },
+  { id: 'a5', category: '14F AB', name: 'S灣', current: 43, min: 50, unit: '個' },
+  { id: 'a6', category: '14F AB', name: '金屬軟管包覆', current: 0.5, min: 5, unit: '捲' },
+  { id: 'a7', category: '14F AB', name: 'BOX雙聯', current: 25, min: 50, unit: '個' },
+  { id: 'a8', category: '14F AB', name: 'BOX雙聯2.0', current: 19, min: 20, unit: '個' },
+  { id: 'a9', category: '14F AB', name: '1吋葫蘆吊', current: 108, min: 200, unit: '個' },
+  { id: 'b1', category: '15F AB', name: 'Panduit CAT6A UTP', current: 0, min: 6, unit: '軸' },
+  { id: 'b2', category: '15F AB', name: 'Panduit CAT6A JACK(白)', current: 0, min: 200, unit: '個' },
+  { id: 'b3', category: '15F AB', name: 'Panduit 單孔面板', current: 0, min: 150, unit: '個' },
+  { id: 'b4', category: '15F AB', name: 'Panduit 雙孔面板', current: 10, min: 80, unit: '個' },
+  { id: 'b5', category: '15F AB', name: 'Panduit 三孔面板', current: 9, min: 20, unit: '個' },
+  { id: 'b6', category: '15F AB', name: 'Panduit DVO單', current: 0, min: 20, unit: '個' },
+  { id: 'b7', category: '15F AB', name: 'Panduit DVO雙', current: 3, min: 50, unit: '個' },
+  { id: 'b8', category: '15F AB', name: 'Panduit CAT6A 28AWG 3M跳線', current: 29, min: 50, unit: '條' },
+  { id: 'b9', category: '15F AB', name: 'Panduit CAT6A 28AWG 5M跳線', current: 7, min: 10, unit: '條' },
+  { id: 'b10', category: '15F AB', name: 'Panduit Panel空架', current: 0, min: 10, unit: '隻' },
+  { id: 'n1', category: '15北', name: '單孔DVO', current: 4, min: 5, unit: '個' },
+  { id: 'n2', category: '15北', name: '雙孔DVO', current: 5, min: 9, unit: '個' },
+  { id: 'n3', category: '15北', name: '雙孔面板', current: 15, min: 30, unit: '個' }
+];
+
+const DEFAULT_PICKERS = ['春哥', '肯特'];
+const DEFAULT_VENDORS = ['中孚', 'Panduit代理商'];
+
+let state = {
+  items: [],
+  logs: [],
+  newSpools: 2,
+  autoRemoveEmptySpool: true,
+  spoolsEmpty: false,
+  spools: [
+    { id: 'sp1', label: '15F AB #1 軸 (CAT6A)', remain: 185, total: 305 },
+    { id: 'sp2', label: '15F AB #2 軸 (CAT6A)', remain: 305, total: 305 }
+  ],
+  pickers: [...DEFAULT_PICKERS],
+  areas: [],
+  vendors: [...DEFAULT_VENDORS],
+  requisitions: [],
+  receivings: []
+};
+
+let batchCart = {};       // 領用車：{ itemId: qty }
+let batchInCart = {};     // 進貨車：{ itemId: qty }
+let currentOrderCategory = 'ALL';
+let selectedOrderIds = new Set();
+let customOrderQtys = {};
+let orderInitialized = false;
+let parsedCsvRows = [];
+
+function getTodayStr() {
+  const d = new Date();
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+function showToast(text) {
+  const box = document.getElementById('toast-box');
+  if (!box) return;
+  const msg = document.createElement('div');
+  msg.className = 'toast-msg';
+  msg.textContent = text;
+  box.appendChild(msg);
+  setTimeout(() => msg.remove(), 2200);
+}
+
+/* ================= 自訂序號 / 密碼雜湊與 Firebase 同步 ================= */
+async function sha256Hex(str) {
+  const enc = new TextEncoder().encode(str);
+  const hashBuf = await crypto.subtle.digest('SHA-256', enc);
+  return Array.from(new Uint8Array(hashBuf))
+    .map(b => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+async function buildSyncConfig(code, password) {
+  const cleanCode = code.trim();
+  const cleanPass = (password || '').trim();
+  const roomKey = await sha256Hex(`ntuh_room::${cleanCode}::${cleanPass}`);
+  const passHash = cleanPass ? await sha256Hex(`ntuh_pass::${cleanPass}`) : '';
+  return {
+    code: cleanCode,
+    roomKey,
+    passHash,
+    hasPassword: !!cleanPass
+  };
+}
+
+function setSyncBadge(status, label) {
+  const badge = document.getElementById('cloud-sync-badge');
+  if (!badge) return;
+  badge.className = 'sync-badge' + (status ? ' ' + status : '');
+  badge.textContent = label;
+}
+
+function updateSyncHeaderUI() {
+  const chip = document.getElementById('active-room-chip');
+  const codeSpan = document.getElementById('active-room-code');
+  const disconnectBtn = document.getElementById('disconnect-sync-btn');
+
+  if (activeSyncConfig && activeSyncConfig.code) {
+    chip.style.display = 'inline-flex';
+    codeSpan.textContent = activeSyncConfig.code + (activeSyncConfig.hasPassword ? ' 🔒' : '');
+    disconnectBtn.style.display = 'inline-block';
+  } else {
+    chip.style.display = 'none';
+    codeSpan.textContent = '';
+    disconnectBtn.style.display = 'none';
+    setSyncBadge('', '☁️ 本機模式');
+  }
+}
+
+function getSyncRoomPath(cfg) {
+  return `sync_rooms/${cfg.roomKey}`;
+}
+
+function normalizeParsedState(parsed) {
+  const rawSpools = parsed && parsed.spools;
+  const explicitlyEmpty = Boolean(parsed && parsed.spoolsEmpty === true);
+
+  let normalizedSpools;
+  if (Array.isArray(rawSpools)) {
+    normalizedSpools = rawSpools.filter(Boolean);
+  } else if (rawSpools && typeof rawSpools === 'object') {
+    normalizedSpools = Object.values(rawSpools).filter(Boolean);
+  } else if (explicitlyEmpty) {
+    normalizedSpools = [];
+  } else {
+    normalizedSpools = [
+      { id: 'sp1', label: '15F AB #1 軸 (CAT6A)', remain: 185, total: 305 },
+      { id: 'sp2', label: '15F AB #2 軸 (CAT6A)', remain: 305, total: 305 }
+    ];
+  }
+
+  const next = {
+    items: (parsed && Array.isArray(parsed.items) && parsed.items.length)
+      ? parsed.items
+      : JSON.parse(JSON.stringify(DEFAULT_ITEMS)),
+    logs: (parsed && Array.isArray(parsed.logs)) ? parsed.logs : [],
+    newSpools: (parsed && typeof parsed.newSpools === 'number' && !isNaN(parsed.newSpools))
+      ? Math.max(0, parsed.newSpools)
+      : 2,
+    autoRemoveEmptySpool: (parsed && typeof parsed.autoRemoveEmptySpool === 'boolean')
+      ? parsed.autoRemoveEmptySpool
+      : true,
+    spools: normalizedSpools,
+    spoolsEmpty: normalizedSpools.length === 0,
+    pickers: (parsed && Array.isArray(parsed.pickers) && parsed.pickers.length)
+      ? parsed.pickers
+      : [...DEFAULT_PICKERS],
+    areas: (parsed && Array.isArray(parsed.areas)) ? parsed.areas : [],
+    vendors: (parsed && Array.isArray(parsed.vendors) && parsed.vendors.length)
+      ? parsed.vendors
+      : [...DEFAULT_VENDORS],
+    requisitions: (parsed && Array.isArray(parsed.requisitions)) ? parsed.requisitions : [],
+    receivings: (parsed && Array.isArray(parsed.receivings)) ? parsed.receivings : []
+  };
+  if (next.areas.length === 0 && next.requisitions.length > 0) {
+    next.areas = [...new Set(next.requisitions.map(r => (r.area || '').trim()).filter(Boolean))];
+  }
+  return next;
+}
+
+function refreshActiveTabView() {
+  updateLowStockBanner();
+  updateCategoryDatalist();
+  updatePickerDatalist();
+  updateAreaDatalist();
+  updateVendorDatalist();
+
+  if (document.getElementById('tab-inventory')?.classList.contains('active')) renderInventory();
+  if (document.getElementById('tab-batch-in')?.classList.contains('active')) renderBatchIn();
+  if (document.getElementById('tab-batch')?.classList.contains('active')) renderBatch();
+  if (document.getElementById('tab-spools')?.classList.contains('active')) renderSpools();
+  if (document.getElementById('tab-logs')?.classList.contains('active')) renderLogs();
+  if (document.getElementById('tab-order')?.classList.contains('active')) renderOrderSection();
+}
+
+function pushStateToFirebase() {
+  if (!activeSyncConfig || !firebaseDb || isApplyingRemoteState) return;
+  state.spoolsEmpty = Array.isArray(state.spools) && state.spools.length === 0;
+  const path = getSyncRoomPath(activeSyncConfig);
+  const mutationTs = Date.now();
+  lastLocalMutationAt = mutationTs;
+
+  setSyncBadge('syncing', '☁️ 同步中...');
+  const payload = {
+    codeLabel: activeSyncConfig.code,
+    hasPassword: !!activeSyncConfig.hasPassword,
+    passHash: activeSyncConfig.passHash || '',
+    updatedAt: mutationTs,
+    data: state
+  };
+
+  firebaseDb.ref(path).set(payload)
+    .then(() => {
+      if (lastLocalMutationAt === mutationTs) {
+        setSyncBadge('online', '☁️ 雲端已同步');
+      }
+    })
+    .catch(err => {
+      console.error('Firebase 寫入失敗：', err);
+      setSyncBadge('error', '⚠️ 同步失敗');
+      showToast('⚠️ 雲端同步失敗，請檢查 Firebase 資料庫規則');
+    });
+}
+
+function detachFirebaseListener() {
+  if (dbRefListener && dbRefListener.ref) {
+    dbRefListener.ref.off('value', dbRefListener.cb);
+    dbRefListener = null;
+  }
+}
+
+function attachFirebaseListener(cfg, isInitialConnect = false) {
+  detachFirebaseListener();
+  if (!cfg || !firebaseDb) return;
+
+  const ref = firebaseDb.ref(getSyncRoomPath(cfg));
+  setSyncBadge('syncing', '☁️ 連線中...');
+  let welcomedOnce = false;
+
+  const cb = (snapshot) => {
+    const cloudVal = snapshot.val();
+    if (cloudVal && (cloudVal.data || Array.isArray(cloudVal.items))) {
+      const remoteUpdatedAt = Number(cloudVal.updatedAt || 0);
+      if (lastLocalMutationAt > 0 && remoteUpdatedAt > 0 && remoteUpdatedAt < lastLocalMutationAt) {
+        return;
+      }
+      if (lastLocalMutationAt > 0 && (Date.now() - lastLocalMutationAt) < 1200 && remoteUpdatedAt === lastLocalMutationAt) {
+        return;
+      }
+
+      const rawData = cloudVal.data || cloudVal;
+      isApplyingRemoteState = true;
+      state = normalizeParsedState(rawData);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      orderInitialized = false;
+      customOrderQtys = {};
+      refreshActiveTabView();
+      isApplyingRemoteState = false;
+      setSyncBadge('online', '☁️ 雲端已同步');
+
+      if (isInitialConnect && !welcomedOnce) {
+        welcomedOnce = true;
+        showToast(`☁️ 已連線序號「${cfg.code}」並同步雲端資料`);
+      }
+    } else {
+      setSyncBadge('syncing', '☁️ 建立同步空間...');
+      const initTs = Date.now();
+      lastLocalMutationAt = initTs;
+      state.spoolsEmpty = Array.isArray(state.spools) && state.spools.length === 0;
+      const initPayload = {
+        codeLabel: cfg.code,
+        hasPassword: !!cfg.hasPassword,
+        passHash: cfg.passHash || '',
+        updatedAt: initTs,
+        data: state
+      };
+      ref.set(initPayload)
+        .then(() => {
+          setSyncBadge('online', '☁️ 雲端已同步');
+          if (isInitialConnect && !welcomedOnce) {
+            welcomedOnce = true;
+            showToast(`✅ 已建立同步序號「${cfg.code}」並上傳目前庫存`);
+          }
+        })
+        .catch(err => {
+          console.error('初始化同步空間失敗：', err);
+          setSyncBadge('error', '⚠️ 權限或規則受限');
+          showToast('⚠️ 無法寫入 Firebase，請檢查資料庫 Rules');
+        });
+    }
+  };
+
+  ref.on('value', cb, (err) => {
+    console.error('Firebase 監聽錯誤：', err);
+    setSyncBadge('error', '⚠️ 雲端讀取受限');
+  });
+  dbRefListener = { ref, cb };
+}
+
+function openSyncModal() {
+  document.getElementById('sync-code-input').value = activeSyncConfig ? activeSyncConfig.code : '';
+  document.getElementById('sync-pass-input').value = '';
+  document.getElementById('sync-modal').classList.add('open');
+  setTimeout(() => document.getElementById('sync-code-input').focus(), 50);
+}
+
+async function applySyncConfig() {
+  const code = document.getElementById('sync-code-input').value.trim();
+  const password = document.getElementById('sync-pass-input').value;
+
+  if (!code) {
+    alert('請先輸入「同步序號」！');
+    document.getElementById('sync-code-input').focus();
+    return;
+  }
+
+  if (!firebaseDb) {
+    alert('Firebase 尚未初始化完成，請檢查網路連線後再試。');
+    return;
+  }
+
+  const cfg = await buildSyncConfig(code, password);
+  activeSyncConfig = cfg;
+  localStorage.setItem(SYNC_PREF_KEY, JSON.stringify({
+    code: cfg.code,
+    roomKey: cfg.roomKey,
+    passHash: cfg.passHash,
+    hasPassword: cfg.hasPassword
+  }));
+
+  updateSyncHeaderUI();
+  closeModal('sync-modal');
+  attachFirebaseListener(activeSyncConfig, true);
+}
+
+function disconnectSyncRoom() {
+  detachFirebaseListener();
+  activeSyncConfig = null;
+  localStorage.removeItem(SYNC_PREF_KEY);
+  updateSyncHeaderUI();
+  showToast('已切回本機模式，資料仍保存在本機瀏覽器');
+}
+
+function initFirebaseAndAutoSync() {
+  if (typeof firebase === 'undefined') {
+    setSyncBadge('error', '⚠️ SDK 載入失敗');
+    return;
+  }
+  try {
+    firebaseApp = firebase.apps.length ? firebase.app() : firebase.initializeApp(firebaseConfig);
+    firebaseDb = firebase.database();
+
+    const savedSync = localStorage.getItem(SYNC_PREF_KEY);
+    if (savedSync) {
+      const parsed = JSON.parse(savedSync);
+      if (parsed && parsed.code && parsed.roomKey) {
+        activeSyncConfig = {
+          code: parsed.code,
+          roomKey: parsed.roomKey,
+          passHash: parsed.passHash || '',
+          hasPassword: !!parsed.hasPassword
+        };
+        updateSyncHeaderUI();
+        attachFirebaseListener(activeSyncConfig, true);
+        return;
+      }
+    }
+    updateSyncHeaderUI();
+  } catch (e) {
+    console.error('Firebase 初始化例外：', e);
+    setSyncBadge('error', '⚠️ Firebase 設定異常');
+  }
+}
+
+/* ================= 本機與雲端狀態存取 ================= */
+function loadState() {
+  const saved = localStorage.getItem(STORAGE_KEY)
+    || localStorage.getItem('ntuh_replacement_inventory_v4')
+    || localStorage.getItem('ntuh_replacement_inventory_v3');
+  if (saved) {
+    try {
+      state = normalizeParsedState(JSON.parse(saved));
+    } catch (e) {
+      state = normalizeParsedState({ items: JSON.parse(JSON.stringify(DEFAULT_ITEMS)) });
+    }
+  } else {
+    state = normalizeParsedState({ items: JSON.parse(JSON.stringify(DEFAULT_ITEMS)) });
+  }
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  updateLowStockBanner();
+  updateCategoryDatalist();
+  updatePickerDatalist();
+  updateAreaDatalist();
+  updateVendorDatalist();
+}
+
+function saveState() {
+  state.spoolsEmpty = Array.isArray(state.spools) && state.spools.length === 0;
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  updateLowStockBanner();
+  updateCategoryDatalist();
+  updatePickerDatalist();
+  updateAreaDatalist();
+  updateVendorDatalist();
+  pushStateToFirebase();
+}
+
+function updateCategoryDatalist() {
+  const cats = [...new Set(state.items.map(i => i.category))];
+  const dl = document.getElementById('category-datalist');
+  if (dl) {
+    dl.innerHTML = cats.map(c => `<option value="${c}">`).join('');
+  }
+}
+
+function updatePickerDatalist() {
+  const pickers = state.pickers || DEFAULT_PICKERS;
+  const dl = document.getElementById('picker-datalist');
+  if (dl) {
+    dl.innerHTML = pickers.map(p => `<option value="${p}">`).join('');
+  }
+  const chipsBar = document.getElementById('picker-chips-bar');
+  if (chipsBar) {
+    chipsBar.innerHTML = pickers.map(p =>
+      `<button type="button" class="picker-chip" onclick="selectPickerName('${p.replace(/'/g, "\\'")}')">${p}</button>`
+    ).join('');
+  }
+}
+
+function selectPickerName(name) {
+  document.getElementById('batch-picker').value = name;
+}
+
+function updateAreaDatalist() {
+  const areas = state.areas || [];
+  const dl = document.getElementById('area-datalist');
+  if (dl) {
+    dl.innerHTML = areas.map(a => `<option value="${a}">`).join('');
+  }
+  const chipsBar = document.getElementById('area-chips-bar');
+  if (chipsBar) {
+    chipsBar.innerHTML = areas.map(a =>
+      `<button type="button" class="picker-chip" onclick="selectAreaName('${a.replace(/'/g, "\\'")}')">${a}</button>`
+    ).join('');
+  }
+}
+
+function selectAreaName(name) {
+  document.getElementById('batch-area').value = name;
+}
+
+function updateVendorDatalist() {
+  const vendors = state.vendors || DEFAULT_VENDORS;
+  const dl = document.getElementById('vendor-datalist');
+  if (dl) {
+    dl.innerHTML = vendors.map(v => `<option value="${v}">`).join('');
+  }
+  const chipsBar = document.getElementById('vendor-chips-bar');
+  if (chipsBar) {
+    chipsBar.innerHTML = vendors.map(v =>
+      `<button type="button" class="picker-chip" onclick="selectVendorName('${v.replace(/'/g, "\\'")}')">${v}</button>`
+    ).join('');
+  }
+}
+
+function selectVendorName(name) {
+  document.getElementById('in-vendor').value = name;
+}
+
+function getLowStockItems() {
+  return state.items.filter(i => Number(i.current) < Number(i.min));
+}
+
+function updateLowStockBanner() {
+  const low = getLowStockItems();
+  document.getElementById('low-stock-count').textContent = low.length;
+  if (!orderInitialized) {
+    selectedOrderIds = new Set(low.map(i => i.id));
+    orderInitialized = true;
+  }
+}
+
+function switchTab(tabName) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + tabName));
+
+  if (tabName === 'inventory') renderInventory();
+  if (tabName === 'batch-in') renderBatchIn();
+  if (tabName === 'batch') renderBatch();
+  if (tabName === 'spools') renderSpools();
+  if (tabName === 'logs') renderLogs();
+  if (tabName === 'order') renderOrderSection();
+}
+
+/* ================= 庫存總表 ================= */
+function renderInventory() {
+  const kw = document.getElementById('inv-search').value.trim().toLowerCase();
+  const catFilter = document.getElementById('inv-cat-filter').value;
+  const onlyLow = document.getElementById('inv-only-low').checked;
+
+  const cats = [...new Set(state.items.map(i => i.category))];
+  const sel = document.getElementById('inv-cat-filter');
+  const prevVal = sel.value;
+  sel.innerHTML = '<option value="ALL">所有樓層/分類</option>' + cats.map(c => `<option value="${c}">${c}</option>`).join('');
+  if (cats.includes(prevVal)) sel.value = prevVal;
+
+  const filtered = state.items.filter(item => {
+    if (catFilter !== 'ALL' && item.category !== catFilter) return false;
+    if (onlyLow && Number(item.current) >= Number(item.min)) return false;
+    if (kw && !item.name.toLowerCase().includes(kw) && !item.category.toLowerCase().includes(kw)) return false;
+    return true;
+  });
+
+  const tbody = document.getElementById('inventory-tbody');
+  tbody.innerHTML = filtered.map(item => {
+    const isLow = Number(item.current) < Number(item.min);
+    const inCartQty = batchCart[item.id] || 0;
+    const stockInQty = batchInCart[item.id] || 0;
+    const pickupBtnText = inCartQty > 0 ? `+ 取貨 (${inCartQty})` : '+ 取貨';
+    const stockInBtnText = stockInQty > 0 ? `+ 進貨 (+${stockInQty})` : '+ 進貨';
+    return `
+      <tr class="${isLow ? 'low-stock' : ''}">
+        <td>
+          <span class="badge badge-editable" title="點擊修改此材料的分類或名稱" onclick="openEditModal('${item.id}')">${item.category} ✎</span>
+        </td>
+        <td><strong>${item.name}</strong></td>
+        <td style="font-weight:700; color:${isLow ? 'var(--danger)' : 'inherit'};">${item.current} ${item.unit}</td>
+        <td style="color:var(--muted);">${item.min} ${item.unit}</td>
+        <td>
+          <div class="qty-ctrl">
+            <button class="btn-sm" onclick="adjustStock('${item.id}', -1)">-1</button>
+            <button class="btn-sm" onclick="adjustStock('${item.id}', 1)">+1</button>
+            <button class="btn-sm" style="background:#f0fdf4; color:#15803d; border-color:#86efac; font-weight:600;" onclick="openStockInModal('${item.id}')">${stockInBtnText}</button>
+            <button class="btn-sm" style="background:#eff6ff; color:#1d4ed8; border-color:#bfdbfe; font-weight:600;" onclick="openPickupModal('${item.id}')">${pickupBtnText}</button>
+            <button class="btn-sm" style="color:#475569;" title="修改分類、品名或基準量" onclick="openEditModal('${item.id}')">編輯</button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function adjustStock(id, delta) {
+  const item = state.items.find(i => i.id === id);
+  if (!item) return;
+  const next = Math.max(0, Number((Number(item.current) + delta).toFixed(2)));
+  const diff = Number((next - Number(item.current)).toFixed(2));
+  if (diff === 0) return;
+  item.current = next;
+  if (item.current < item.min) {
+    selectedOrderIds.add(item.id);
+    delete customOrderQtys[item.id];
+  }
+  addLog(diff > 0 ? '進貨入庫' : '零星領用', item, diff, '快速微調');
+  saveState();
+  renderInventory();
+}
+
+/* ================= 批次進貨單 / 自動加總庫存 ================= */
+function updateBatchInBadge() {
+  const el = document.getElementById('batch-in-count');
+  if (el) el.textContent = Object.keys(batchInCart).length;
+}
+
+function suggestNextReceivingOrderId(inDate) {
+  const cleanDate = inDate || getTodayStr();
+  const compact = cleanDate.replace(/-/g, '');
+  const sameDay = (state.receivings || []).filter(r => r.date === cleanDate).length + 1;
+  return `RCV-${compact}-${String(sameDay).padStart(2, '0')}`;
+}
+
+function openStockInModal(id, presetQty = null) {
+  const item = state.items.find(i => i.id === id);
+  if (!item) return;
+
+  const curStock = Number(item.current);
+  const inCart = Number(batchInCart[id] || 0);
+  const suggestDeficit = Math.max(1, Math.ceil(Number(item.min) - curStock));
+  const defaultQty = presetQty !== null && Number(presetQty) > 0
+    ? Number(presetQty)
+    : (curStock < Number(item.min) ? suggestDeficit : 10);
+
+  document.getElementById('stockin-item-id').value = id;
+  document.getElementById('stockin-item-cat').textContent = item.category;
+  document.getElementById('stockin-item-name').textContent = item.name;
+  document.getElementById('stockin-item-unit').textContent = item.unit;
+
+  let infoText = `現有庫存：${curStock} ${item.unit} / 基準量：${item.min} ${item.unit}`;
+  if (inCart > 0) {
+    infoText += `（進貨單已有 +${inCart} ${item.unit}）`;
+  }
+  document.getElementById('stockin-item-stock-info').textContent = infoText;
+
+  const inputEl = document.getElementById('stockin-qty-input');
+  inputEl.value = defaultQty;
+
+  const quickNums = [5, 10, 20, 50, 100];
+  if (curStock < Number(item.min) && !quickNums.includes(suggestDeficit)) {
+    quickNums.unshift(suggestDeficit);
+  }
+  document.getElementById('stockin-quick-btns').innerHTML = quickNums.map(n =>
+    `<button type="button" class="quick-qty-btn green" onclick="setStockInQty(${n})">+${n} ${item.unit}</button>`
+  ).join('');
+
+  document.getElementById('stockin-modal').classList.add('open');
+  setTimeout(() => {
+    inputEl.focus();
+    inputEl.select();
+  }, 50);
+}
+
+function setStockInQty(val) {
+  const inputEl = document.getElementById('stockin-qty-input');
+  inputEl.value = val;
+  inputEl.focus();
+}
+
+function confirmStockInQty() {
+  const id = document.getElementById('stockin-item-id').value;
+  const item = state.items.find(i => i.id === id);
+  if (!item) return;
+
+  const qty = Number(document.getElementById('stockin-qty-input').value);
+  if (isNaN(qty) || qty <= 0) {
+    alert('請輸入大於 0 的進貨數量！');
+    return;
+  }
+
+  const prevInCart = Number(batchInCart[id] || 0);
+  batchInCart[id] = Number((prevInCart + qty).toFixed(2));
+
+  updateBatchInBadge();
+  closeModal('stockin-modal');
+  renderInventory();
+  if (document.getElementById('tab-batch-in').classList.contains('active')) {
+    renderBatchIn();
+  }
+
+  const tabBtn = document.getElementById('batch-in-tab-btn');
+  if (tabBtn) {
+    tabBtn.classList.remove('bump');
+    void tabBtn.offsetWidth;
+    tabBtn.classList.add('bump');
+  }
+
+  showToast(`📥 已加入進貨單：[${item.category}] ${item.name} +${qty} ${item.unit}（待入庫累計 +${batchInCart[id]} ${item.unit}）`);
+}
+
+function addItemDirectlyToBatchIn(id, qty = 1) {
+  const item = state.items.find(i => i.id === id);
+  if (!item) return;
+  const prev = Number(batchInCart[id] || 0);
+  batchInCart[id] = Number((prev + Number(qty || 1)).toFixed(2));
+  updateBatchInBadge();
+  renderBatchIn();
+  renderInventory();
+  showToast(`📥 已加入進貨單：${item.name} (+${qty} ${item.unit})`);
+}
+
+function renderQuickAddSearch() {
+  const kw = (document.getElementById('in-quick-search')?.value || '').trim().toLowerCase();
+  const box = document.getElementById('in-quick-add-results');
+  if (!box) return;
+
+  if (!kw) {
+    box.classList.remove('open');
+    box.innerHTML = '';
+    return;
+  }
+
+  const matches = state.items
+    .filter(i => i.name.toLowerCase().includes(kw) || i.category.toLowerCase().includes(kw))
+    .slice(0, 12);
+
+  if (matches.length === 0) {
+    box.innerHTML = '<div style="padding:10px 12px; color:var(--muted); font-size:0.86rem;">找不到符合的材料</div>';
+    box.classList.add('open');
+    return;
+  }
+
+  box.innerHTML = matches.map(item => `
+    <div class="quick-add-row" onclick="addItemDirectlyToBatchIn('${item.id}', 1); closeQuickAddSearch();">
+      <div>
+        <span class="badge">${item.category}</span>
+        <strong>${item.name}</strong>
+        <span style="font-size:0.8rem; color:var(--muted);">（現有 ${item.current} ${item.unit} / 基準 ${item.min} ${item.unit}）</span>
+      </div>
+      <span class="badge badge-green">+ 加入進貨</span>
+    </div>
+  `).join('');
+  box.classList.add('open');
+}
+
+function closeQuickAddSearch() {
+  const box = document.getElementById('in-quick-add-results');
+  const inp = document.getElementById('in-quick-search');
+  if (box) box.classList.remove('open');
+  if (inp) inp.value = '';
+}
+
+function updateBatchInItemQty(id, val) {
+  const qty = Number(val);
+  if (isNaN(qty) || qty <= 0) {
+    delete batchInCart[id];
+    updateBatchInBadge();
+    renderBatchIn();
+    renderInventory();
+    return;
+  }
+  batchInCart[id] = Number(qty.toFixed(2));
+  renderBatchIn();
+}
+
+function clearBatchInCart() {
+  if (Object.keys(batchInCart).length === 0) return;
+  if (!confirm('確定要清空目前尚未入庫的進貨明細嗎？')) return;
+  batchInCart = {};
+  updateBatchInBadge();
+  renderBatchIn();
+  renderInventory();
+}
+
+function renderBatchIn() {
+  const dateInput = document.getElementById('in-date');
+  if (dateInput && !dateInput.value) {
+    dateInput.value = getTodayStr();
+  }
+  const orderIdInput = document.getElementById('in-order-id');
+  if (orderIdInput && !orderIdInput.value.trim()) {
+    orderIdInput.value = suggestNextReceivingOrderId(dateInput ? dateInput.value : getTodayStr());
+  }
+  updateVendorDatalist();
+
+  const ids = Object.keys(batchInCart);
+  const titleEl = document.getElementById('batch-in-summary-title');
+  if (titleEl) {
+    titleEl.textContent = `本次進貨材料明細（${ids.length} 項）`;
+  }
+
+  const container = document.getElementById('batch-in-list');
+  if (ids.length === 0) {
+    container.innerHTML = '<div style="color:var(--muted); padding:16px; text-align:center;">目前進貨明細為空。可使用上方搜尋列加入材料，或從「庫存總表」／「叫貨清單」點擊「+ 進貨」。</div>';
+  } else {
+    container.innerHTML = ids.map(id => {
+      const item = state.items.find(i => i.id === id);
+      if (!item) return '';
+      const addQty = Number(batchInCart[id] || 0);
+      const afterStock = Number((Number(item.current) + addQty).toFixed(2));
+      return `
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; padding:8px 0; border-bottom:1px solid #f1f5f9;">
+          <div>
+            <span class="badge">${item.category}</span>
+            <strong>${item.name}</strong>
+            <span style="font-size:0.82rem; color:var(--muted);">
+              （現有 ${item.current} ${item.unit} → 入庫後 <strong style="color:var(--success);">${afterStock} ${item.unit}</strong>）
+            </span>
+          </div>
+          <div style="display:flex; align-items:center; gap:6px; white-space:nowrap;">
+            <span style="font-size:0.82rem; color:var(--success); font-weight:600;">+</span>
+            <input type="number" value="${addQty}" min="0.5" step="0.5"
+              style="width:78px; padding:4px 6px; border:1px solid #86efac; border-radius:5px; text-align:right; font-weight:700; color:var(--success);"
+              onchange="updateBatchInItemQty('${id}', this.value)">
+            <span style="font-size:0.88rem;">${item.unit}</span>
+            <button class="btn-sm" style="color:var(--danger);" onclick="delete batchInCart['${id}']; updateBatchInBadge(); renderBatchIn(); renderInventory();">移除</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  renderReceivingHistory();
+}
+
+function submitBatchIn() {
+  const ids = Object.keys(batchInCart);
+  if (ids.length === 0) return alert('請先加入要進貨的材料！');
+
+  const rcvDate = document.getElementById('in-date').value || getTodayStr();
+  const orderId = (document.getElementById('in-order-id').value || '').trim() || suggestNextReceivingOrderId(rcvDate);
+  const vendor = (document.getElementById('in-vendor').value || '').trim();
+  const note = (document.getElementById('in-note').value || '').trim();
+
+  const slipItems = [];
+  for (const id of ids) {
+    const item = state.items.find(i => i.id === id);
+    const qty = Number(batchInCart[id]) || 0;
+    if (!item || qty <= 0) continue;
+    slipItems.push({
+      id: item.id,
+      category: item.category,
+      name: item.name,
+      qty,
+      unit: item.unit,
+      prevStock: Number(item.current),
+      nextStock: Number((Number(item.current) + qty).toFixed(2))
+    });
+  }
+
+  if (slipItems.length === 0) return alert('沒有有效的進貨數量！');
+
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2, '0');
+  const min = String(now.getMinutes()).padStart(2, '0');
+  const logTimeStr = `${rcvDate.replace(/-/g, '/')} ${hh}:${min}`;
+
+  const remarkParts = [`[${orderId}]`];
+  if (vendor) remarkParts.push(`廠商:${vendor}`);
+  if (note) remarkParts.push(note);
+  const logRemark = remarkParts.join('｜');
+
+  slipItems.forEach(sItem => {
+    const item = state.items.find(i => i.id === sItem.id);
+    if (item) {
+      item.current = Number((Number(item.current) + sItem.qty).toFixed(2));
+      addLogWithDate('進貨入庫', item, sItem.qty, logRemark, rcvDate, logTimeStr);
+    }
+  });
+
+  if (vendor) {
+    if (!state.vendors) state.vendors = [...DEFAULT_VENDORS];
+    if (!state.vendors.includes(vendor)) {
+      state.vendors.push(vendor);
+    }
+  }
+
+  if (!Array.isArray(state.receivings)) state.receivings = [];
+  state.receivings.unshift({
+    id: orderId,
+    date: rcvDate,
+    vendor,
+    note,
+    items: slipItems
+  });
+
+  batchInCart = {};
+  document.getElementById('in-note').value = '';
+  document.getElementById('in-order-id').value = suggestNextReceivingOrderId(rcvDate);
+  updateBatchInBadge();
+  saveState();
+  renderBatchIn();
+  renderInventory();
+  showToast(`✅ 進貨單 ${orderId} 已入庫（共 ${slipItems.length} 項材料已自動加進總庫存）`);
+}
+
+function formatReceivingText(slip) {
+  const lines = [
+    `【汰換案工程材料進貨入庫單】`,
+    `進貨單號：${slip.id}`,
+    `進貨日期：${slip.date}`
+  ];
+  if (slip.vendor) lines.push(`供應廠商：${slip.vendor}`);
+  if (slip.note) lines.push(`進貨備註：${slip.note}`);
+  lines.push(`------------------------`);
+  slip.items.forEach((it, idx) => {
+    lines.push(`${idx + 1}. [${it.category}] ${it.name} +${it.qty} ${it.unit}（入庫後庫存：${it.nextStock ?? ''} ${it.unit}）`);
+  });
+  lines.push(`------------------------`);
+  lines.push(`共計 ${slip.items.length} 項材料`);
+  return lines.join('\n');
+}
+
+function renderReceivingHistory() {
+  const container = document.getElementById('receiving-history-list');
+  if (!container) return;
+  const list = state.receivings || [];
+  if (list.length === 0) {
+    container.innerHTML = '<div style="color:var(--muted); text-align:center; padding:16px;">尚無已建立的批次進貨單紀錄。</div>';
+    return;
+  }
+
+  container.innerHTML = list.map((slip, idx) => {
+    const tagsHtml = slip.items.map(it =>
+      `<span class="rcv-item-tag">[${it.category}] ${it.name} <strong>+${it.qty}${it.unit}</strong></span>`
+    ).join('');
+    return `
+      <div class="req-slip-card in-card">
+        <div class="req-slip-header">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
+            <span class="badge badge-green">${slip.id}</span>
+            <strong>📅 ${slip.date}</strong>
+            ${slip.vendor ? `<span class="badge">🚚 ${slip.vendor}</span>` : ''}
+            <span class="badge badge-blue">共 ${slip.items.length} 項</span>
+          </div>
+          <div style="display:flex; gap:5px;">
+            <button class="btn-sm" onclick="openReceivingDetailModal(${idx})">查看明細</button>
+            <button class="btn-sm" style="background:#f0fdf4; color:#15803d; border-color:#86efac;" onclick="copySingleReceiving(${idx})">📋 複製單據</button>
+            <button class="btn-sm" style="color:var(--danger);" onclick="deleteReceiving(${idx})">刪除</button>
+          </div>
+        </div>
+        <div class="req-slip-items">
+          <div style="margin-bottom:4px;">${tagsHtml}</div>
+          ${slip.note ? `<div style="color:var(--muted); font-size:0.82rem; margin-top:2px;">備註：${slip.note}</div>` : ''}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function openReceivingDetailModal(idx) {
+  const slip = state.receivings[idx];
+  if (!slip) return;
+  document.getElementById('req-detail-title').textContent = '📥 進貨入庫單明細';
+  document.getElementById('req-detail-id').textContent = slip.id;
+  document.getElementById('req-detail-text').value = formatReceivingText(slip);
+  document.getElementById('req-detail-modal').classList.add('open');
+}
+
+function copySingleReceiving(idx) {
+  const slip = state.receivings[idx];
+  if (!slip) return;
+  navigator.clipboard.writeText(formatReceivingText(slip)).then(() => {
+    showToast(`✅ 已複製進貨單 ${slip.id}！`);
+  });
+}
+
+function deleteReceiving(idx) {
+  const slip = state.receivings[idx];
+  if (!slip) return;
+  if (!confirm(`確定要刪除進貨單「${slip.id}」的紀錄嗎？（註：已加進總庫存的數量不會自動扣除）`)) return;
+  state.receivings.splice(idx, 1);
+  saveState();
+  renderReceivingHistory();
+}
+
+function clearReceivings() {
+  if (!state.receivings || state.receivings.length === 0) return;
+  if (!confirm('確定要清空所有批次進貨單紀錄嗎？')) return;
+  state.receivings = [];
+  saveState();
+  renderReceivingHistory();
+}
+
+/* ================= CSV 下載與上傳匯入 ================= */
+function escapeCsvCell(val) {
+  const str = String(val ?? '');
+  if (str.includes(',') || str.includes('"') || str.includes('\n') || str.includes('\r')) {
+    return '"' + str.replace(/"/g, '""') + '"';
+  }
+  return str;
+}
+
+function downloadInventoryCSV() {
+  const headers = ['分類', '材料名稱', '現有庫存', '基準量', '單位'];
+  const rows = state.items.map(item => [
+    escapeCsvCell(item.category),
+    escapeCsvCell(item.name),
+    escapeCsvCell(item.current),
+    escapeCsvCell(item.min),
+    escapeCsvCell(item.unit)
+  ].join(','));
+
+  const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\r\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `汰換案庫存明細_${getTodayStr().replace(/-/g, '')}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+
+  showToast(`✅ 已下載 CSV 檔案（共 ${state.items.length} 項材料）`);
+}
+
+function openCsvUploadModal() {
+  parsedCsvRows = [];
+  document.getElementById('csv-file-input').value = '';
+  document.getElementById('csv-preview-box').style.display = 'none';
+  document.getElementById('confirm-csv-btn').disabled = true;
+  document.getElementById('csv-upload-modal').classList.add('open');
+}
+
+function parseCsvLines(text) {
+  const rows = [];
+  let row = [];
+  let cell = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    const next = text[i + 1];
+
+    if (inQuotes) {
+      if (ch === '"' && next === '"') {
+        cell += '"';
+        i++;
+      } else if (ch === '"') {
+        inQuotes = false;
+      } else {
+        cell += ch;
+      }
+    } else {
+      if (ch === '"') {
+        inQuotes = true;
+      } else if (ch === ',') {
+        row.push(cell.trim());
+        cell = '';
+      } else if (ch === '\r' && next === '\n') {
+        row.push(cell.trim());
+        rows.push(row);
+        row = [];
+        cell = '';
+        i++;
+      } else if (ch === '\n' || ch === '\r') {
+        row.push(cell.trim());
+        rows.push(row);
+        row = [];
+        cell = '';
+      } else {
+        cell += ch;
+      }
+    }
+  }
+  if (cell.length > 0 || row.length > 0) {
+    row.push(cell.trim());
+    rows.push(row);
+  }
+  return rows.filter(r => r.some(c => c !== ''));
+}
+
+function handleCsvFileSelect(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const buffer = e.target.result;
+    let text = '';
+    try {
+      text = new TextDecoder('utf-8', { fatal: true }).decode(buffer);
+    } catch (err) {
+      text = new TextDecoder('big5').decode(buffer);
+    }
+
+    text = text.replace(/^\uFEFF/, '');
+    const rawRows = parseCsvLines(text);
+    if (rawRows.length === 0) {
+      alert('CSV 檔案內容為空！');
+      return;
+    }
+
+    const firstRow = rawRows[0];
+    const isHeader = firstRow[0].includes('分類') || firstRow[1]?.includes('名稱') || firstRow[1]?.includes('品名');
+    const dataRows = isHeader ? rawRows.slice(1) : rawRows;
+
+    parsedCsvRows = [];
+    dataRows.forEach(cols => {
+      const category = (cols[0] || '').trim();
+      const name = (cols[1] || '').trim();
+      if (!category || !name) return;
+      const curNum = Number(cols[2]);
+      const minNum = Number(cols[3]);
+      const unit = (cols[4] || '個').trim() || '個';
+
+      parsedCsvRows.push({
+        category,
+        name,
+        current: isNaN(curNum) ? 0 : Math.max(0, curNum),
+        min: isNaN(minNum) ? 0 : Math.max(0, minNum),
+        unit
+      });
+    });
+
+    if (parsedCsvRows.length === 0) {
+      alert('找不到有效的材料資料列，請確認 CSV 格式為「分類,材料名稱,現有庫存,基準量,單位」。');
+      return;
+    }
+
+    refreshCsvPreview();
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function refreshCsvPreview() {
+  if (!parsedCsvRows.length) return;
+  const mode = document.querySelector('input[name="csv-import-mode"]:checked').value;
+
+  let updateCount = 0;
+  let newCount = 0;
+
+  const previewHtml = parsedCsvRows.map(row => {
+    const existing = state.items.find(i => i.category === row.category && i.name === row.name);
+    let statusBadge = '';
+    if (mode === 'replace') {
+      statusBadge = '<span class="badge badge-blue">覆蓋匯入</span>';
+      newCount++;
+    } else if (existing) {
+      statusBadge = '<span class="badge badge-green">更新項目</span>';
+      updateCount++;
+    } else {
+      statusBadge = '<span class="badge badge-blue">新增項目</span>';
+      newCount++;
+    }
+    return `
+      <tr>
+        <td>${statusBadge}</td>
+        <td>${row.category}</td>
+        <td><strong>${row.name}</strong></td>
+        <td>${row.current}</td>
+        <td>${row.min}</td>
+        <td>${row.unit}</td>
+      </tr>
+    `;
+  }).join('');
+
+  const summaryText = mode === 'replace'
+    ? `共讀取 ${parsedCsvRows.length} 筆資料（將完全覆蓋原本的 ${state.items.length} 項庫存）`
+    : `共讀取 ${parsedCsvRows.length} 筆資料：預計更新 ${updateCount} 筆、新增 ${newCount} 筆`;
+
+  document.getElementById('csv-preview-summary').textContent = summaryText;
+  document.getElementById('csv-preview-tbody').innerHTML = previewHtml;
+  document.getElementById('csv-preview-box').style.display = 'block';
+  document.getElementById('confirm-csv-btn').disabled = false;
+}
+
+function confirmCsvImport() {
+  if (!parsedCsvRows.length) return;
+  const mode = document.querySelector('input[name="csv-import-mode"]:checked').value;
+
+  if (mode === 'replace') {
+    if (!confirm(`確定要以 CSV 的 ${parsedCsvRows.length} 筆資料完全覆蓋目前庫存總表嗎？`)) return;
+    state.items = parsedCsvRows.map((row, idx) => ({
+      id: 'csv_' + Date.now() + '_' + idx,
+      category: row.category,
+      name: row.name,
+      current: row.current,
+      min: row.min,
+      unit: row.unit
+    }));
+    addLog('CSV覆蓋匯入', { category: '全系統', name: `共 ${parsedCsvRows.length} 項材料`, unit: '' }, 0, '上傳 CSV 覆蓋庫存總表');
+  } else {
+    let updated = 0;
+    let added = 0;
+    parsedCsvRows.forEach((row, idx) => {
+      const existing = state.items.find(i => i.category === row.category && i.name === row.name);
+      if (existing) {
+        existing.current = row.current;
+        existing.min = row.min;
+        existing.unit = row.unit;
+        updated++;
+      } else {
+        state.items.push({
+          id: 'csv_' + Date.now() + '_' + idx,
+          category: row.category,
+          name: row.name,
+          current: row.current,
+          min: row.min,
+          unit: row.unit
+        });
+        added++;
+      }
+    });
+    addLog('CSV批次匯入', { category: '全系統', name: `更新 ${updated} 項 / 新增 ${added} 項`, unit: '' }, 0, '上傳 CSV 同步更新');
+  }
+
+  orderInitialized = false;
+  customOrderQtys = {};
+  saveState();
+  closeModal('csv-upload-modal');
+  renderInventory();
+  showToast(`✅ CSV 匯入完成（共處理 ${parsedCsvRows.length} 筆資料）`);
+}
+
+/* ================= 編輯單筆材料（含修改分類） ================= */
+function openEditModal(id) {
+  const item = state.items.find(i => i.id === id);
+  if (!item) return;
+  updateCategoryDatalist();
+  document.getElementById('edit-id').value = item.id;
+  document.getElementById('edit-cat').value = item.category;
+  document.getElementById('edit-name').value = item.name;
+  document.getElementById('edit-cur').value = item.current;
+  document.getElementById('edit-min').value = item.min;
+  document.getElementById('edit-unit').value = item.unit;
+  document.getElementById('edit-modal').classList.add('open');
+}
+
+function saveEditItem() {
+  const id = document.getElementById('edit-id').value;
+  const item = state.items.find(i => i.id === id);
+  if (!item) return;
+
+  const newCat = document.getElementById('edit-cat').value.trim();
+  const newName = document.getElementById('edit-name').value.trim();
+  const newCur = Number(document.getElementById('edit-cur').value);
+  const newMin = Number(document.getElementById('edit-min').value);
+  const newUnit = document.getElementById('edit-unit').value.trim() || '個';
+
+  if (!newCat || !newName) {
+    alert('分類與材料名稱不可空白！');
+    return;
+  }
+
+  const oldCat = item.category;
+  const oldName = item.name;
+  item.category = newCat;
+  item.name = newName;
+  item.current = isNaN(newCur) ? 0 : Math.max(0, newCur);
+  item.min = isNaN(newMin) ? 0 : Math.max(0, newMin);
+  item.unit = newUnit;
+
+  if (item.current < item.min) {
+    selectedOrderIds.add(item.id);
+  }
+  if (oldCat !== newCat || oldName !== newName) {
+    addLog('修改資料', item, 0, `原：[${oldCat}] ${oldName}`);
+  }
+
+  saveState();
+  closeModal('edit-modal');
+  renderInventory();
+}
+
+function deleteCurrentEditItem() {
+  const id = document.getElementById('edit-id').value;
+  const item = state.items.find(i => i.id === id);
+  if (!item) return;
+  if (!confirm(`確定要刪除「[${item.category}] ${item.name}」嗎？`)) return;
+
+  state.items = state.items.filter(i => i.id !== id);
+  selectedOrderIds.delete(id);
+  delete customOrderQtys[id];
+  delete batchCart[id];
+  delete batchInCart[id];
+  updateBatchBadge();
+  updateBatchInBadge();
+  saveState();
+  closeModal('edit-modal');
+  renderInventory();
+}
+
+/* ================= 批次管理 / 重新命名分類 ================= */
+function openCategoryManagerModal() {
+  renderCategoryManagerList();
+  document.getElementById('cat-manager-modal').classList.add('open');
+}
+
+function renderCategoryManagerList() {
+  const cats = [...new Set(state.items.map(i => i.category))];
+  const listEl = document.getElementById('cat-manager-list');
+  if (cats.length === 0) {
+    listEl.innerHTML = '<div style="color:var(--muted); text-align:center;">目前無任何分類</div>';
+    return;
+  }
+  listEl.innerHTML = cats.map((cat, idx) => {
+    const count = state.items.filter(i => i.category === cat).length;
+    return `
+      <div style="display:flex; align-items:center; gap:8px; padding:8px; border:1px solid #e2e8f0; border-radius:8px; background:#f8fafc;">
+        <input type="text" id="rename-cat-input-${idx}" class="input-box" value="${cat}" style="min-width:120px;">
+        <span style="font-size:0.82rem; color:var(--muted); white-space:nowrap;">(${count} 項)</span>
+        <button class="btn-sm" style="background:var(--accent); color:#fff; border:none; padding:6px 10px;" onclick="renameCategory('${cat.replace(/'/g, "\\'")}', ${idx})">改名</button>
+      </div>
+    `;
+  }).join('');
+}
+
+function renameCategory(oldCat, idx) {
+  const input = document.getElementById('rename-cat-input-' + idx);
+  const newCat = input.value.trim();
+  if (!newCat) return alert('分類名稱不可為空！');
+  if (newCat === oldCat) return;
+
+  let changedCount = 0;
+  state.items.forEach(item => {
+    if (item.category === oldCat) {
+      item.category = newCat;
+      changedCount++;
+    }
+  });
+
+  if (currentOrderCategory === oldCat) {
+    currentOrderCategory = newCat;
+  }
+
+  saveState();
+  renderCategoryManagerList();
+  renderInventory();
+  if (document.getElementById('tab-order').classList.contains('active')) {
+    renderOrderSection();
+  }
+  alert(`已將「${oldCat}」改名為「${newCat}」（共更新 ${changedCount} 項材料）！`);
+}
+
+/* ================= 批次取貨單 / 領用單 ================= */
+function openPickupModal(id) {
+  const item = state.items.find(i => i.id === id);
+  if (!item) return;
+
+  const curStock = Number(item.current);
+  const inCart = Number(batchCart[id] || 0);
+  const maxRemain = Math.max(0, Number((curStock - inCart).toFixed(2)));
+
+  if (curStock <= 0) {
+    alert(`「[${item.category}] ${item.name}」目前庫存為 0，無法取貨！`);
+    return;
+  }
+  if (maxRemain <= 0) {
+    alert(`「[${item.category}] ${item.name}」目前庫存 ${curStock} ${item.unit}，已全數加入批次取貨單中！`);
+    return;
+  }
+
+  document.getElementById('pickup-item-id').value = id;
+  document.getElementById('pickup-item-cat').textContent = item.category;
+  document.getElementById('pickup-item-name').textContent = item.name;
+  document.getElementById('pickup-item-unit').textContent = item.unit;
+
+  let stockText = `現有庫存：${curStock} ${item.unit}`;
+  if (inCart > 0) {
+    stockText += `（取貨單已有 ${inCart} ${item.unit}，尚可取 ${maxRemain} ${item.unit}）`;
+  }
+  document.getElementById('pickup-item-stock-info').textContent = stockText;
+
+  const defaultQty = maxRemain >= 1 ? 1 : maxRemain;
+  const inputEl = document.getElementById('pickup-qty-input');
+  inputEl.value = defaultQty;
+  inputEl.max = maxRemain;
+
+  const candidates = [1, 2, 5, 10, 20, 50];
+  let btnsHtml = candidates
+    .filter(n => n <= maxRemain)
+    .map(n => `<button type="button" class="quick-qty-btn" onclick="setPickupQty(${n})">${n} ${item.unit}</button>`)
+    .join('');
+  if (maxRemain > 0) {
+    btnsHtml += `<button type="button" class="quick-qty-btn" style="background:#eff6ff; color:#1d4ed8; border-color:#bfdbfe;" onclick="setPickupQty(${maxRemain})">全部 (${maxRemain})</button>`;
+  }
+  document.getElementById('pickup-quick-btns').innerHTML = btnsHtml;
+
+  document.getElementById('pickup-modal').classList.add('open');
+  setTimeout(() => {
+    inputEl.focus();
+    inputEl.select();
+  }, 50);
+}
+
+function setPickupQty(val) {
+  const inputEl = document.getElementById('pickup-qty-input');
+  inputEl.value = val;
+  inputEl.focus();
+}
+
+function confirmPickupQty() {
+  const id = document.getElementById('pickup-item-id').value;
+  const item = state.items.find(i => i.id === id);
+  if (!item) return;
+
+  const qty = Number(document.getElementById('pickup-qty-input').value);
+  if (isNaN(qty) || qty <= 0) {
+    alert('請輸入大於 0 的正確數量！');
+    return;
+  }
+
+  const curStock = Number(item.current);
+  const inCart = Number(batchCart[id] || 0);
+  const maxRemain = Number((curStock - inCart).toFixed(2));
+
+  if (qty > maxRemain) {
+    alert(`超過可取貨上限！\n現有庫存 ${curStock} ${item.unit}，取貨單已有 ${inCart} ${item.unit}，最多還可取 ${maxRemain} ${item.unit}。`);
+    return;
+  }
+
+  batchCart[id] = Number((inCart + qty).toFixed(2));
+
+  updateBatchBadge();
+  closeModal('pickup-modal');
+  renderInventory();
+
+  const tabBtn = document.getElementById('batch-tab-btn');
+  if (tabBtn) {
+    tabBtn.classList.remove('bump');
+    void tabBtn.offsetWidth;
+    tabBtn.classList.add('bump');
+  }
+
+  showToast(`✅ 已加入取貨單：[${item.category}] ${item.name} +${qty} ${item.unit}（累計 ${batchCart[id]} ${item.unit}）`);
+}
+
+function clearBatchCart() {
+  if (Object.keys(batchCart).length === 0) return;
+  if (!confirm('確定要清空目前尚未送出的取貨明細嗎？')) return;
+  batchCart = {};
+  updateBatchBadge();
+  renderBatch();
+  renderInventory();
+}
+
+function updateBatchBadge() {
+  const count = Object.keys(batchCart).length;
+  document.getElementById('batch-count').textContent = count;
+}
+
+function updateBatchItemQty(id, val) {
+  const item = state.items.find(i => i.id === id);
+  if (!item) return;
+  const qty = Number(val);
+  if (isNaN(qty) || qty <= 0) {
+    delete batchCart[id];
+    updateBatchBadge();
+    renderBatch();
+    renderInventory();
+    return;
+  }
+  if (qty > Number(item.current)) {
+    alert(`「${item.name}」目前庫存僅有 ${item.current} ${item.unit}，已自動調整為上限值。`);
+    batchCart[id] = Number(item.current);
+    renderBatch();
+  } else {
+    batchCart[id] = qty;
+  }
+}
+
+function renderBatch() {
+  const dateInput = document.getElementById('batch-date');
+  if (dateInput && !dateInput.value) {
+    dateInput.value = getTodayStr();
+  }
+  updatePickerDatalist();
+  updateAreaDatalist();
+
+  const container = document.getElementById('batch-list');
+  const ids = Object.keys(batchCart);
+  if (ids.length === 0) {
+    container.innerHTML = '<div style="color:var(--muted); padding:16px; text-align:center;">目前取貨明細為空，請從「庫存總表」點擊「+ 取貨」。</div>';
+  } else {
+    container.innerHTML = ids.map(id => {
+      const item = state.items.find(i => i.id === id);
+      if (!item) return '';
+      return `
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 0; border-bottom:1px solid #f1f5f9;">
+          <div>
+            <span class="badge">${item.category}</span>
+            <strong>${item.name}</strong>
+            <span style="font-size:0.82rem; color:var(--muted);">（庫存 ${item.current} ${item.unit}）</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:6px; white-space:nowrap;">
+            <input type="number" value="${batchCart[id]}" min="0.5" max="${item.current}" step="0.5"
+              style="width:74px; padding:4px 6px; border:1px solid var(--border); border-radius:5px; text-align:right; font-weight:700; color:var(--accent);"
+              onchange="updateBatchItemQty('${id}', this.value)">
+            <span style="font-size:0.88rem;">${item.unit}</span>
+            <button class="btn-sm" style="color:var(--danger);" onclick="delete batchCart['${id}']; updateBatchBadge(); renderBatch(); renderInventory();">移除</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  renderRequisitionHistory();
+}
+
+function submitBatch() {
+  const ids = Object.keys(batchCart);
+  if (ids.length === 0) return alert('請先加入取貨材料！');
+
+  const reqDate = document.getElementById('batch-date').value || getTodayStr();
+  const picker = document.getElementById('batch-picker').value.trim();
+  const area = document.getElementById('batch-area').value.trim();
+  const note = document.getElementById('batch-note').value.trim();
+
+  if (!picker) {
+    alert('請輸入或選擇「領用人」！');
+    document.getElementById('batch-picker').focus();
+    return;
+  }
+  if (!area) {
+    alert('請輸入或選擇「施工區域」（施作地點或單位）！');
+    document.getElementById('batch-area').focus();
+    return;
+  }
+
+  const slipItems = [];
+  for (const id of ids) {
+    const item = state.items.find(i => i.id === id);
+    const qty = Number(batchCart[id]) || 0;
+    if (!item || qty <= 0) continue;
+    if (qty > Number(item.current)) {
+      alert(`「[${item.category}] ${item.name}」領用數量 (${qty}) 超過現有庫存 (${item.current})，請先調整！`);
+      return;
+    }
+    slipItems.push({
+      id: item.id,
+      category: item.category,
+      name: item.name,
+      qty,
+      unit: item.unit
+    });
+  }
+
+  if (slipItems.length === 0) return alert('沒有有效的領用數量！');
+
+  const dateCompact = reqDate.replace(/-/g, '');
+  const sameDayCount = (state.requisitions || []).filter(r => r.date === reqDate).length + 1;
+  const slipId = `REQ-${dateCompact}-${String(sameDayCount).padStart(2, '0')}`;
+
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2, '0');
+  const min = String(now.getMinutes()).padStart(2, '0');
+  const logTimeStr = `${reqDate.replace(/-/g, '/')} ${hh}:${min}`;
+  const logRemark = `[${slipId}] 領用人:${picker}｜區域:${area}${note ? '｜' + note : ''}`;
+
+  slipItems.forEach(sItem => {
+    const item = state.items.find(i => i.id === sItem.id);
+    if (item) {
+      item.current = Math.max(0, Number((Number(item.current) - sItem.qty).toFixed(2)));
+      if (item.current < item.min) {
+        selectedOrderIds.add(item.id);
+        delete customOrderQtys[item.id];
+      }
+      addLogWithDate('領用單扣庫', item, -sItem.qty, logRemark, reqDate, logTimeStr);
+    }
+  });
+
+  if (!state.pickers.includes(picker)) {
+    state.pickers.push(picker);
+  }
+  if (!state.areas) state.areas = [];
+  if (!state.areas.includes(area)) {
+    state.areas.push(area);
+  }
+
+  const newSlip = {
+    id: slipId,
+    date: reqDate,
+    picker,
+    area,
+    note,
+    items: slipItems
+  };
+  state.requisitions.unshift(newSlip);
+
+  batchCart = {};
+  document.getElementById('batch-note').value = '';
+  updateBatchBadge();
+  saveState();
+  renderBatch();
+  renderInventory();
+  showToast(`✅ 已建立領用單 ${slipId}（${area} / ${picker}，共 ${slipItems.length} 項）`);
+}
+
+function formatRequisitionText(slip) {
+  let lines = [
+    `【汰換案工程材料領用單】`,
+    `單號：${slip.id}`,
+    `領用日期：${slip.date}`,
+    `施工區域：${slip.area}`,
+    `領用人員：${slip.picker}`
+  ];
+  if (slip.note) lines.push(`施工備註：${slip.note}`);
+  lines.push(`------------------------`);
+  slip.items.forEach((it, idx) => {
+    lines.push(`${idx + 1}. [${it.category}] ${it.name} × ${it.qty} ${it.unit}`);
+  });
+  lines.push(`------------------------`);
+  lines.push(`共計 ${slip.items.length} 項材料`);
+  return lines.join('\n');
+}
+
+function renderRequisitionHistory() {
+  const container = document.getElementById('requisition-history-list');
+  if (!container) return;
+  const list = state.requisitions || [];
+  if (list.length === 0) {
+    container.innerHTML = '<div style="color:var(--muted); text-align:center; padding:16px;">尚無已建立的領用單紀錄。</div>';
+    return;
+  }
+
+  container.innerHTML = list.map((slip, idx) => {
+    const itemsSummary = slip.items.map(it => `${it.name} ×${it.qty}${it.unit}`).join('、');
+    return `
+      <div class="req-slip-card">
+        <div class="req-slip-header">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
+            <span class="badge badge-blue">${slip.id}</span>
+            <strong>📅 ${slip.date}</strong>
+            <span class="badge badge-green">📍 ${slip.area}</span>
+            <span class="badge">👷 ${slip.picker}</span>
+          </div>
+          <div style="display:flex; gap:5px;">
+            <button class="btn-sm" onclick="openReqDetailModal(${idx})">查看明細</button>
+            <button class="btn-sm" style="background:#eff6ff; color:#1d4ed8; border-color:#bfdbfe;" onclick="copySingleRequisition(${idx})">📋 複製單據</button>
+            <button class="btn-sm" style="color:var(--danger);" onclick="deleteRequisition(${idx})">刪除</button>
+          </div>
+        </div>
+        <div class="req-slip-items">
+          <div><strong>領用項目（${slip.items.length} 項）：</strong>${itemsSummary}</div>
+          ${slip.note ? `<div style="color:var(--muted); font-size:0.82rem; margin-top:2px;">備註：${slip.note}</div>` : ''}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function openReqDetailModal(idx) {
+  const slip = state.requisitions[idx];
+  if (!slip) return;
+  document.getElementById('req-detail-title').textContent = '📄 領用單明細';
+  document.getElementById('req-detail-id').textContent = slip.id;
+  document.getElementById('req-detail-text').value = formatRequisitionText(slip);
+  document.getElementById('req-detail-modal').classList.add('open');
+}
+
+function copyReqDetailText() {
+  const text = document.getElementById('req-detail-text').value;
+  navigator.clipboard.writeText(text).then(() => {
+    showToast('✅ 已複製單據內容！');
+  });
+}
+
+function copySingleRequisition(idx) {
+  const slip = state.requisitions[idx];
+  if (!slip) return;
+  navigator.clipboard.writeText(formatRequisitionText(slip)).then(() => {
+    showToast(`✅ 已複製領用單 ${slip.id}！`);
+  });
+}
+
+function deleteRequisition(idx) {
+  const slip = state.requisitions[idx];
+  if (!slip) return;
+  if (!confirm(`確定要刪除領用單「${slip.id}」的紀錄嗎？（註：已扣除的庫存不會自動加回）`)) return;
+  state.requisitions.splice(idx, 1);
+  saveState();
+  renderRequisitionHistory();
+}
+
+function clearRequisitions() {
+  if (!state.requisitions || state.requisitions.length === 0) return;
+  if (!confirm('確定要清空所有歷史領用單紀錄嗎？')) return;
+  state.requisitions = [];
+  saveState();
+  renderRequisitionHistory();
+}
+
+/* ================= 線軸餘米 ================= */
+function renderSpools() {
+  const newInput = document.getElementById('new-spool-count-input');
+  if (newInput) {
+    newInput.value = Number(state.newSpools || 0);
+  }
+  const autoChk = document.getElementById('spool-auto-remove-chk');
+  if (autoChk) {
+    autoChk.checked = state.autoRemoveEmptySpool !== false;
+  }
+
+  const container = document.getElementById('spool-list');
+  if (!state.spools || state.spools.length === 0) {
+    container.innerHTML = '<div style="color:var(--muted); text-align:center; padding:24px; border:1px dashed #cbd5e1; border-radius:8px;">目前無已拆封線軸，可點擊上方「🔪 拆封 1 軸轉入餘米」或「+ 手動新增線軸」。</div>';
+    return;
+  }
+
+  container.innerHTML = state.spools.map((sp, idx) => {
+    const total = Number(sp.total) || 305;
+    const remain = Math.max(0, Number(sp.remain) || 0);
+    const pct = Math.min(100, Math.round((remain / total) * 100));
+    const isEmpty = remain <= 0;
+    const barColor = isEmpty ? 'var(--danger)' : (pct <= 25 ? 'var(--warning)' : 'var(--accent)');
+
+    return `
+      <div class="spool-card ${isEmpty ? 'empty-spool' : ''}">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px;">
+          <div style="display:flex; align-items:center; gap:6px;">
+            <strong style="font-size:0.98rem;">${sp.label}</strong>
+            <button type="button" class="btn-sm" title="修改線軸名稱或總米數" onclick="editSpoolInfo(${idx})">✎ 改名</button>
+          </div>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <span style="font-size:0.9rem; color:var(--muted);">
+              剩餘 <strong style="font-size:1.05rem; color:${isEmpty ? 'var(--danger)' : 'var(--accent)'};">${remain} M</strong> / ${total} M (${pct}%)
+            </span>
+            <button type="button" class="btn-sm" style="color:var(--danger); border-color:#fecaca; background:#fff;" onclick="deleteSpool(${idx})">🗑️ 刪除</button>
+          </div>
+        </div>
+
+        <div class="spool-progress-bg">
+          <div class="spool-progress-fill" style="width:${pct}%; background:${barColor};"></div>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-top:8px;">
+          <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+            <input type="number" id="use-spool-${idx}" placeholder="輸入米數" style="width:105px; padding:5px 8px; border:1px solid var(--border); border-radius:6px;" min="0.5" step="0.5"
+              onkeydown="if(event.key==='Enter') adjustSpoolMeters(${idx}, -1)">
+            <button type="button" class="btn-sm" style="background:#fef2f2; color:#dc2626; border-color:#fecaca; font-weight:600; padding:5px 10px;" onclick="adjustSpoolMeters(${idx}, -1)">➖ 扣除米數</button>
+            <button type="button" class="btn-sm" style="background:#f0fdf4; color:#15803d; border-color:#bbf7d0; font-weight:600; padding:5px 10px;" onclick="adjustSpoolMeters(${idx}, 1)">➕ 增加米數</button>
+          </div>
+          <button type="button" class="btn-sm" style="color:#475569;" onclick="setSpoolExactRemain(${idx})">直接修改餘米</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function setNewSpoolsCount(val) {
+  const num = Number(val);
+  state.newSpools = isNaN(num) ? 0 : Math.max(0, Math.round(num));
+  saveState();
+  renderSpools();
+  showToast(`✅ 全新線軸數量已更新為 ${state.newSpools} 軸`);
+}
+
+function adjustNewSpools(delta) {
+  const cur = Number(state.newSpools || 0);
+  state.newSpools = Math.max(0, cur + delta);
+  saveState();
+  renderSpools();
+}
+
+function openNewSpoolToActive() {
+  const cur = Number(state.newSpools || 0);
+  if (cur <= 0) {
+    alert('目前全新線軸數量為 0 軸，請先增加全新線軸數量，或使用右側「+ 手動新增線軸」。');
+    return;
+  }
+  const nextNum = (state.spools ? state.spools.length : 0) + 1;
+  const label = prompt('請輸入新拆封線軸的名稱／區域標示：', `15F AB #${nextNum} 軸 (CAT6A)`);
+  if (label === null) return;
+  const cleanLabel = label.trim() || `新拆封線軸 #${nextNum} (CAT6A)`;
+
+  state.newSpools = cur - 1;
+  if (!Array.isArray(state.spools)) state.spools = [];
+  state.spools.push({
+    id: 'sp_' + Date.now(),
+    label: cleanLabel,
+    remain: 305,
+    total: 305
+  });
+  state.spoolsEmpty = false;
+  addLog('線軸拆封', { category: '線軸管理', name: cleanLabel, unit: 'M' }, 305, `全新線軸 -1（剩 ${state.newSpools} 軸）`);
+  saveState();
+  renderSpools();
+  showToast(`✅ 已拆封「${cleanLabel}」(305M)，全新線軸剩餘 ${state.newSpools} 軸`);
+}
+
+function addCustomActiveSpool() {
+  const nextNum = (state.spools ? state.spools.length : 0) + 1;
+  const label = prompt('請輸入線軸名稱／區域標示：', `15F AB #${nextNum} 軸 (CAT6A)`);
+  if (label === null) return;
+  const cleanLabel = label.trim() || `線軸 #${nextNum} (CAT6A)`;
+
+  const initMetersStr = prompt('請輸入此軸目前剩餘米數（全新滿軸為 305）：', '305');
+  if (initMetersStr === null) return;
+  const initMeters = Number(initMetersStr);
+  if (isNaN(initMeters) || initMeters <= 0) {
+    alert('請輸入大於 0 的正確米數！');
+    return;
+  }
+  const totalMeters = Math.max(305, initMeters);
+
+  if (!Array.isArray(state.spools)) state.spools = [];
+  state.spools.push({
+    id: 'sp_' + Date.now(),
+    label: cleanLabel,
+    remain: initMeters,
+    total: totalMeters
+  });
+  state.spoolsEmpty = false;
+  addLog('新增線軸', { category: '線軸管理', name: cleanLabel, unit: 'M' }, initMeters, '手動新增餘米追蹤');
+  saveState();
+  renderSpools();
+  showToast(`✅ 已新增線軸「${cleanLabel}」(${initMeters} M)`);
+}
+
+function toggleAutoRemoveEmptySpool(checked) {
+  state.autoRemoveEmptySpool = !!checked;
+  saveState();
+}
+
+function adjustSpoolMeters(idx, sign) {
+  const sp = state.spools[idx];
+  if (!sp) return;
+  const inputEl = document.getElementById('use-spool-' + idx);
+  const val = Number(inputEl.value);
+  if (isNaN(val) || val <= 0) {
+    alert('請先輸入大於 0 的米數！');
+    inputEl.focus();
+    return;
+  }
+
+  const delta = sign * val;
+  const nextRemain = Math.max(0, Number((Number(sp.remain) + delta).toFixed(2)));
+  const actualDiff = Number((nextRemain - Number(sp.remain)).toFixed(2));
+  if (actualDiff === 0 && sign < 0) return;
+
+  sp.remain = nextRemain;
+  if (sp.remain > (Number(sp.total) || 305)) {
+    sp.total = sp.remain;
+  }
+
+  addLog(sign < 0 ? '線軸拉線扣除' : '線軸餘米增加', { category: '線軸管理', name: sp.label, unit: 'M' }, actualDiff, `剩餘 ${sp.remain} M`);
+
+  if (sp.remain <= 0 && state.autoRemoveEmptySpool !== false) {
+    const finishedLabel = sp.label;
+    state.spools.splice(idx, 1);
+    state.spoolsEmpty = state.spools.length === 0;
+    saveState();
+    renderSpools();
+    showToast(`✅「${finishedLabel}」已全數用完並自動消失`);
+    return;
+  }
+
+  saveState();
+  renderSpools();
+  showToast(`${sign < 0 ? '➖ 已扣除' : '➕ 已增加'} ${Math.abs(actualDiff)} M（目前剩餘 ${sp.remain} M）`);
+}
+
+function setSpoolExactRemain(idx) {
+  const sp = state.spools[idx];
+  if (!sp) return;
+  const valStr = prompt(`請直接輸入「${sp.label}」目前實際剩餘米數（輸入 0 代表已用完）：`, String(sp.remain));
+  if (valStr === null) return;
+  const nextVal = Number(valStr);
+  if (isNaN(nextVal) || nextVal < 0) {
+    alert('請輸入 0 或正數！');
+    return;
+  }
+
+  const diff = Number((nextVal - Number(sp.remain)).toFixed(2));
+  sp.remain = nextVal;
+  if (sp.remain > (Number(sp.total) || 305)) {
+    sp.total = sp.remain;
+  }
+
+  if (diff !== 0) {
+    addLog('線軸餘米校正', { category: '線軸管理', name: sp.label, unit: 'M' }, diff, `校正後剩餘 ${sp.remain} M`);
+  }
+
+  if (sp.remain <= 0 && state.autoRemoveEmptySpool !== false) {
+    const finishedLabel = sp.label;
+    state.spools.splice(idx, 1);
+    state.spoolsEmpty = state.spools.length === 0;
+    saveState();
+    renderSpools();
+    showToast(`✅「${finishedLabel}」餘米歸 0 並已自動消失`);
+    return;
+  }
+
+  saveState();
+  renderSpools();
+}
+
+function editSpoolInfo(idx) {
+  const sp = state.spools[idx];
+  if (!sp) return;
+  const newLabel = prompt('修改線軸名稱／區域標示：', sp.label);
+  if (newLabel === null) return;
+  const cleanLabel = newLabel.trim();
+  if (!cleanLabel) return alert('名稱不可為空！');
+  sp.label = cleanLabel;
+  saveState();
+  renderSpools();
+}
+
+function deleteSpool(idx) {
+  if (!Array.isArray(state.spools)) return;
+  const sp = state.spools[idx];
+  if (!sp) return;
+  if (!confirm(`確定要刪除線軸「${sp.label}」（剩餘 ${sp.remain} M）嗎？`)) return;
+
+  state.spools.splice(idx, 1);
+  state.spoolsEmpty = state.spools.length === 0;
+  addLog('刪除線軸', { category: '線軸管理', name: sp.label, unit: 'M' }, 0, `剩餘 ${sp.remain} M`);
+
+  lastLocalMutationAt = Date.now();
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  updateLowStockBanner();
+  updateCategoryDatalist();
+  updatePickerDatalist();
+  updateAreaDatalist();
+  updateVendorDatalist();
+
+  if (activeSyncConfig && firebaseDb) {
+    const path = getSyncRoomPath(activeSyncConfig);
+    setSyncBadge('syncing', '☁️ 同步中...');
+    firebaseDb.ref(path).set({
+      codeLabel: activeSyncConfig.code,
+      hasPassword: !!activeSyncConfig.hasPassword,
+      passHash: activeSyncConfig.passHash || '',
+      updatedAt: lastLocalMutationAt,
+      data: state
+    }).then(() => {
+      setSyncBadge('online', '☁️ 雲端已同步');
+    }).catch(err => {
+      console.error('刪除線軸同步失敗：', err);
+      setSyncBadge('error', '⚠️ 同步失敗');
+    });
+  }
+
+  renderSpools();
+  showToast(`🗑️ 已刪除線軸「${sp.label}」`);
+}
+
+/* ================= 進出流水帳 ================= */
+let currentLogTypeMode = 'ALL';
+
+function parseLogDateInfo(logEntry) {
+  if (logEntry.dateStr && /^\d{4}-\d{2}-\d{2}$/.test(logEntry.dateStr)) {
+    return {
+      dateStr: logEntry.dateStr,
+      monthStr: logEntry.dateStr.slice(0, 7)
+    };
+  }
+  const raw = String(logEntry.time || '').trim();
+  const fullMatch = raw.match(/^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/);
+  if (fullMatch) {
+    const yyyy = fullMatch[1];
+    const mm = fullMatch[2].padStart(2, '0');
+    const dd = fullMatch[3].padStart(2, '0');
+    return { dateStr: `${yyyy}-${mm}-${dd}`, monthStr: `${yyyy}-${mm}` };
+  }
+  const mdMatch = raw.match(/^(\d{1,2})\/(\d{1,2})/);
+  if (mdMatch) {
+    const yyyy = String(new Date().getFullYear());
+    const mm = mdMatch[1].padStart(2, '0');
+    const dd = mdMatch[2].padStart(2, '0');
+    return { dateStr: `${yyyy}-${mm}-${dd}`, monthStr: `${yyyy}-${mm}` };
+  }
+  return { dateStr: '', monthStr: '' };
+}
+
+function isInboundLog(logEntry) {
+  const diffStr = String(logEntry.diff || '');
+  const typeStr = String(logEntry.type || '');
+  return diffStr.startsWith('+') || typeStr.includes('進貨') || typeStr.includes('盤增') || typeStr.includes('入庫');
+}
+
+function isOutboundLog(logEntry) {
+  const diffStr = String(logEntry.diff || '');
+  const typeStr = String(logEntry.type || '');
+  return diffStr.startsWith('-') || typeStr.includes('領用') || typeStr.includes('扣除');
+}
+
+function addLog(type, item, diff, note) {
+  const now = new Date();
+  const yyyy = now.getFullYear();
+  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  const dd = String(now.getDate()).padStart(2, '0');
+  const hh = String(now.getHours()).padStart(2, '0');
+  const min = String(now.getMinutes()).padStart(2, '0');
+  const dateStr = `${yyyy}-${mm}-${dd}`;
+  const timeStr = `${yyyy}/${mm}/${dd} ${hh}:${min}`;
+  addLogWithDate(type, item, diff, note, dateStr, timeStr);
+}
+
+function addLogWithDate(type, item, diff, note, dateStr, timeStr) {
+  state.logs.unshift({
+    dateStr,
+    time: timeStr,
+    type,
+    name: `[${item.category}] ${item.name}`,
+    diff: diff === 0 ? '資訊變更' : ((diff > 0 ? '+' : '') + diff + item.unit),
+    note
+  });
+}
+
+function setLogTypeMode(mode) {
+  currentLogTypeMode = mode;
+  document.querySelectorAll('#logs-type-bar .pill-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.logMode === mode);
+    btn.classList.toggle('green', btn.dataset.logMode === 'INBOUND' && mode === 'INBOUND');
+  });
+  renderLogs();
+}
+
+function onLogsMonthChange() {
+  const monthVal = document.getElementById('logs-month-select').value;
+  if (monthVal !== 'ALL') {
+    document.getElementById('logs-date-start').value = '';
+    document.getElementById('logs-date-end').value = '';
+  }
+  renderLogs();
+}
+
+function onLogsDateRangeChange() {
+  const startVal = document.getElementById('logs-date-start').value;
+  const endVal = document.getElementById('logs-date-end').value;
+  if (startVal || endVal) {
+    document.getElementById('logs-month-select').value = 'ALL';
+  }
+  renderLogs();
+}
+
+function resetLogsFilters() {
+  currentLogTypeMode = 'ALL';
+  document.querySelectorAll('#logs-type-bar .pill-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.logMode === 'ALL');
+    btn.classList.remove('green');
+  });
+  const monthSel = document.getElementById('logs-month-select');
+  if (monthSel) monthSel.value = 'ALL';
+  const startEl = document.getElementById('logs-date-start');
+  const endEl = document.getElementById('logs-date-end');
+  const searchEl = document.getElementById('logs-search');
+  if (startEl) startEl.value = '';
+  if (endEl) endEl.value = '';
+  if (searchEl) searchEl.value = '';
+  renderLogs();
+}
+
+function getFilteredLogs(overrideMode) {
+  const mode = overrideMode || currentLogTypeMode;
+  const monthSel = document.getElementById('logs-month-select');
+  const monthFilter = monthSel ? monthSel.value : 'ALL';
+  const startDate = document.getElementById('logs-date-start')?.value || '';
+  const endDate = document.getElementById('logs-date-end')?.value || '';
+  const kw = (document.getElementById('logs-search')?.value || '').trim().toLowerCase();
+
+  return state.logs.filter(l => {
+    if (mode === 'INBOUND' && !isInboundLog(l)) return false;
+    if (mode === 'OUTBOUND' && !isOutboundLog(l)) return false;
+
+    const { dateStr, monthStr } = parseLogDateInfo(l);
+
+    if (monthFilter !== 'ALL' && monthStr !== monthFilter) return false;
+    if (startDate && (!dateStr || dateStr < startDate)) return false;
+    if (endDate && (!dateStr || dateStr > endDate)) return false;
+
+    if (kw) {
+      const hay = `${l.type || ''} ${l.name || ''} ${l.note || ''} ${l.time || ''} ${dateStr || ''}`.toLowerCase();
+      if (!hay.includes(kw)) return false;
+    }
+    return true;
+  });
+}
+
+function renderInboundGroupedPanel(filteredLogs) {
+  const panel = document.getElementById('logs-inbound-grouped-panel');
+  if (!panel) return;
+
+  const inboundLogs = filteredLogs.filter(isInboundLog);
+  if (currentLogTypeMode === 'OUTBOUND' || inboundLogs.length === 0) {
+    panel.style.display = 'none';
+    panel.innerHTML = '';
+    return;
+  }
+
+  const byDate = {};
+  inboundLogs.forEach(log => {
+    const { dateStr } = parseLogDateInfo(log);
+    const key = dateStr || (String(log.time || '').split(' ')[0]) || '未註明日期';
+    if (!byDate[key]) {
+      byDate[key] = { date: key, entries: [] };
+    }
+    byDate[key].entries.push(log);
+  });
+
+  const dateGroups = Object.values(byDate).sort((a, b) => b.date.localeCompare(a.date));
+
+  panel.style.display = 'block';
+  panel.innerHTML = `
+    <div style="background:#f0fdf4; border:1px solid #86efac; border-radius:8px; padding:12px;">
+      <div style="font-weight:700; font-size:0.92rem; color:#166534; margin-bottom:8px;">
+        📅 進貨日期彙總一覽（共 ${dateGroups.length} 個進貨日、${inboundLogs.length} 筆入庫品項）
+      </div>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        ${dateGroups.map(grp => {
+          const itemChips = grp.entries.map(en =>
+            `<span class="rcv-item-tag">${en.name} <strong>${en.diff}</strong>${en.note ? ` <span style="color:#475569; font-weight:400;">(${en.note})</span>` : ''}</span>`
+          ).join('');
+          return `
+            <div style="background:#fff; border:1px solid #bbf7d0; border-radius:6px; padding:8px 10px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                <strong style="color:#15803d; font-size:0.9rem;">📆 ${grp.date}</strong>
+                <span class="badge badge-green">進貨 ${grp.entries.length} 項</span>
+              </div>
+              <div>${itemChips}</div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function renderLogs() {
+  const monthSel = document.getElementById('logs-month-select');
+  if (monthSel) {
+    const prevMonth = monthSel.value;
+    const months = [...new Set(
+      state.logs.map(l => parseLogDateInfo(l).monthStr).filter(Boolean)
+    )].sort((a, b) => b.localeCompare(a));
+
+    monthSel.innerHTML = '<option value="ALL">所有月份</option>' +
+      months.map(m => {
+        const [y, mo] = m.split('-');
+        return `<option value="${m}">${y} 年 ${Number(mo)} 月</option>`;
+      }).join('');
+    if (months.includes(prevMonth)) {
+      monthSel.value = prevMonth;
+    }
+  }
+
+  const filtered = getFilteredLogs();
+  const inboundCount = filtered.filter(isInboundLog).length;
+  const outboundCount = filtered.filter(isOutboundLog).length;
+
+  const summaryBar = document.getElementById('logs-summary-bar');
+  if (summaryBar) {
+    summaryBar.innerHTML = `
+      <span>共篩選出 <strong>${filtered.length}</strong> 筆紀錄（其中進貨/入庫 <strong style="color:var(--success);">${inboundCount}</strong> 筆、領用/扣庫 <strong style="color:var(--danger);">${outboundCount}</strong> 筆）</span>
+      <span style="font-size:0.8rem; color:var(--muted);">可點擊右上方按鈕將目前篩選或進貨明細匯出為 CSV 清單</span>
+    `;
+  }
+
+  renderInboundGroupedPanel(filtered);
+
+  const tbody = document.getElementById('logs-tbody');
+  if (filtered.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--muted); padding:20px;">尚無符合篩選條件的異動紀錄</td></tr>';
+    return;
+  }
+  tbody.innerHTML = filtered.map(l => {
+    const isPlus = String(l.diff || '').startsWith('+');
+    const isInfo = l.diff === '資訊變更';
+    const color = isPlus ? 'var(--success)' : (isInfo ? 'var(--accent)' : 'var(--danger)');
+    const typeBadgeClass = isPlus ? 'badge badge-green' : 'badge';
+    return `
+      <tr>
+        <td style="white-space:nowrap; color:var(--muted);">${l.time}</td>
+        <td><span class="${typeBadgeClass}">${l.type}</span></td>
+        <td>${l.name}</td>
+        <td style="font-weight:700; color:${color};">${l.diff}</td>
+        <td>${l.note || ''}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function downloadLogsCSV(downloadType) {
+  const targetLogs = downloadType === 'INBOUND'
+    ? getFilteredLogs('INBOUND')
+    : getFilteredLogs();
+
+  if (targetLogs.length === 0) {
+    alert(downloadType === 'INBOUND'
+      ? '目前篩選期間內沒有「進貨 / 入庫」明細可下載！'
+      : '目前沒有符合條件的流水帳紀錄可下載！');
+    return;
+  }
+
+  const headers = ['時間', '日期', '月份', '類型', '分類', '材料名稱', '數量變動', '備註'];
+  const rows = targetLogs.map(l => {
+    const { dateStr, monthStr } = parseLogDateInfo(l);
+    const nameMatch = String(l.name || '').match(/^\[([^\]]+)\]\s*(.*)$/);
+    const cat = nameMatch ? nameMatch[1] : '';
+    const itemName = nameMatch ? nameMatch[2] : (l.name || '');
+    return [
+      escapeCsvCell(l.time || ''),
+      escapeCsvCell(dateStr || ''),
+      escapeCsvCell(monthStr || ''),
+      escapeCsvCell(l.type || ''),
+      escapeCsvCell(cat),
+      escapeCsvCell(itemName),
+      escapeCsvCell(l.diff || ''),
+      escapeCsvCell(l.note || '')
+    ].join(',');
+  });
+
+  const monthVal = document.getElementById('logs-month-select')?.value || 'ALL';
+  const startDate = document.getElementById('logs-date-start')?.value || '';
+  const endDate = document.getElementById('logs-date-end')?.value || '';
+
+  let periodTag = getTodayStr().replace(/-/g, '');
+  if (monthVal !== 'ALL') {
+    periodTag = monthVal.replace('-', '');
+  } else if (startDate || endDate) {
+    periodTag = `${(startDate || '起').replace(/-/g, '')}_${(endDate || '迄').replace(/-/g, '')}`;
+  }
+
+  const prefix = downloadType === 'INBOUND' ? '汰換案進貨明細List' : '汰換案進出流水帳明細';
+  const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\r\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${prefix}_${periodTag}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+
+  showToast(`✅ 已下載「${prefix}」（共 ${targetLogs.length} 筆）`);
+}
+
+function clearLogs() {
+  if (confirm('確定要清空所有流水帳紀錄嗎？')) {
+    state.logs = [];
+    saveState();
+    renderLogs();
+  }
+}
+
+/* ================= 叫貨清單 ================= */
+function getOrderQty(item) {
+  if (customOrderQtys[item.id] !== undefined && customOrderQtys[item.id] !== '') {
+    return Math.max(0, Math.round(Number(customOrderQtys[item.id])));
+  }
+  const diff = Number(item.min) - Number(item.current);
+  return Math.max(0, Math.ceil(diff));
+}
+
+function renderOrderSection() {
+  const lowStockItems = getLowStockItems();
+  const validIds = new Set(lowStockItems.map(i => i.id));
+  selectedOrderIds.forEach(id => { if (!validIds.has(id)) selectedOrderIds.delete(id); });
+
+  const categories = ['ALL', ...new Set(lowStockItems.map(i => i.category))];
+  if (!categories.includes(currentOrderCategory)) currentOrderCategory = 'ALL';
+
+  const filterBar = document.getElementById('order-filter-bar');
+  filterBar.innerHTML = categories.map(cat => {
+    const count = cat === 'ALL' ? lowStockItems.length : lowStockItems.filter(i => i.category === cat).length;
+    const label = cat === 'ALL' ? `全部顯示 (${count})` : `${cat} (${count})`;
+    const activeClass = currentOrderCategory === cat ? 'active' : '';
+    return `<button class="pill-btn ${activeClass}" onclick="setOrderCategory('${cat}')">${label}</button>`;
+  }).join('');
+
+  const visibleItems = currentOrderCategory === 'ALL'
+    ? lowStockItems
+    : lowStockItems.filter(i => i.category === currentOrderCategory);
+
+  const checklistEl = document.getElementById('order-checklist-container');
+  if (visibleItems.length === 0) {
+    checklistEl.innerHTML = '<div style="text-align:center; color:var(--muted); padding:20px;">🎉 目前無低於基準量的材料！</div>';
+  } else {
+    checklistEl.innerHTML = visibleItems.map(item => {
+      const defaultSuggest = Number((item.min - item.current).toFixed(2));
+      const orderQty = getOrderQty(item);
+      const isModified = customOrderQtys[item.id] !== undefined && Number(customOrderQtys[item.id]) !== defaultSuggest;
+      const checked = selectedOrderIds.has(item.id) ? 'checked' : '';
+      return `
+        <div class="check-item">
+          <label class="check-label">
+            <input type="checkbox" ${checked} onchange="toggleOrderItem('${item.id}', this.checked)">
+            <div>
+              <div>
+                <span class="badge">${item.category}</span>
+                <strong>${item.name}</strong>
+              </div>
+              <div style="font-size:0.82rem; color:var(--muted); margin-top:2px;">
+                現有 ${item.current}${item.unit} / 基準 ${item.min}${item.unit}（系統建議 ${defaultSuggest}${item.unit}）
+              </div>
+            </div>
+          </label>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <div class="custom-qty-box">
+              <span style="font-size:0.8rem; color:var(--muted);">叫貨</span>
+              <input type="number" class="custom-qty-input"
+                value="${orderQty}"
+                min="0" step="1"
+                style="${isModified ? 'border-color:#d97706; color:#b45309; background:#fffbeb;' : ''}"
+                oninput="updateCustomOrderQty('${item.id}', this.value)"
+                onchange="normalizeCustomOrderQtyInput('${item.id}', this)">
+              <span style="font-size:0.85rem; font-weight:600;">${item.unit}</span>
+            </div>
+            <button type="button" class="btn-sm" style="background:#f0fdf4; color:#15803d; border-color:#86efac; font-weight:600;"
+              onclick="openStockInModal('${item.id}', ${orderQty})">+ 進貨</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  const selectAllEl = document.getElementById('order-select-all');
+  selectAllEl.checked = visibleItems.length > 0 && visibleItems.every(i => selectedOrderIds.has(i.id));
+
+  updateOrderTextarea(lowStockItems);
+}
+
+function updateCustomOrderQty(id, val) {
+  if (val === '' || isNaN(Number(val))) {
+    delete customOrderQtys[id];
+  } else {
+    customOrderQtys[id] = Math.max(0, Math.round(Number(val)));
+    selectedOrderIds.add(id);
+  }
+  const lowStockItems = getLowStockItems();
+  const visibleItems = currentOrderCategory === 'ALL'
+    ? lowStockItems
+    : lowStockItems.filter(i => i.category === currentOrderCategory);
+  document.getElementById('order-select-all').checked =
+    visibleItems.length > 0 && visibleItems.every(i => selectedOrderIds.has(i.id));
+
+  updateOrderTextarea(lowStockItems);
+}
+
+function normalizeCustomOrderQtyInput(id, inputEl) {
+  if (inputEl.value === '' || isNaN(Number(inputEl.value))) {
+    delete customOrderQtys[id];
+    renderOrderSection();
+    return;
+  }
+  const intVal = Math.max(0, Math.round(Number(inputEl.value)));
+  customOrderQtys[id] = intVal;
+  inputEl.value = intVal;
+  selectedOrderIds.add(id);
+  updateOrderTextarea(getLowStockItems());
+}
+
+function resetCustomOrderQtys() {
+  customOrderQtys = {};
+  renderOrderSection();
+}
+
+function setOrderCategory(cat) {
+  currentOrderCategory = cat;
+  renderOrderSection();
+}
+
+function toggleOrderItem(id, isChecked) {
+  if (isChecked) selectedOrderIds.add(id);
+  else selectedOrderIds.delete(id);
+  renderOrderSection();
+}
+
+function toggleSelectAllOrder(isChecked) {
+  const lowStockItems = getLowStockItems();
+  const visibleItems = currentOrderCategory === 'ALL'
+    ? lowStockItems
+    : lowStockItems.filter(i => i.category === currentOrderCategory);
+
+  visibleItems.forEach(item => {
+    if (isChecked) selectedOrderIds.add(item.id);
+    else selectedOrderIds.delete(item.id);
+  });
+  renderOrderSection();
+}
+
+function updateOrderTextarea(lowStockItems) {
+  const chosen = lowStockItems.filter(i => selectedOrderIds.has(i.id));
+  document.getElementById('order-selected-count').textContent = `已選 ${chosen.length} 項`;
+
+  if (chosen.length === 0) {
+    document.getElementById('order-preview-textarea').value = '（尚未勾選任何叫貨材料）';
+    return;
+  }
+
+  const grouped = {};
+  chosen.forEach(item => {
+    if (!grouped[item.category]) grouped[item.category] = [];
+    grouped[item.category].push(item);
+  });
+
+  let lines = ['【汰換案叫貨清單】'];
+  for (const [cat, items] of Object.entries(grouped)) {
+    lines.push('\n[' + cat + ']');
+    items.forEach(item => {
+      const orderQty = getOrderQty(item);
+      lines.push('• ' + item.name + '：現有 ' + item.current + item.unit + ' (基準 ' + item.min + item.unit + '，叫貨 ' + orderQty + item.unit + ')');
+    });
+  }
+  document.getElementById('order-preview-textarea').value = lines.join('\n');
+}
+
+function copyOrderList() {
+  const text = document.getElementById('order-preview-textarea').value;
+  if (!text || text.startsWith('（尚未勾選')) {
+    alert('請先勾選要叫貨的材料！');
+    return;
+  }
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById('copy-order-btn');
+    const orig = btn.textContent;
+    btn.textContent = '✅ 已複製勾選的叫貨清單！';
+    btn.style.background = '#16a34a';
+    setTimeout(() => {
+      btn.textContent = orig;
+      btn.style.background = '';
+    }, 1800);
+  });
+}
+
+/* ================= Modal 操作 ================= */
+function openAddModal() {
+  updateCategoryDatalist();
+  document.getElementById('add-modal').classList.add('open');
+}
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function addNewItem() {
+  const category = document.getElementById('new-cat').value.trim();
+  const name = document.getElementById('new-name').value.trim();
+  const current = Number(document.getElementById('new-cur').value) || 0;
+  const min = Number(document.getElementById('new-min').value) || 0;
+  const unit = document.getElementById('new-unit').value.trim() || '個';
+  if (!category || !name) return alert('請填寫分類與材料名稱！');
+
+  const id = 'item_' + Date.now();
+  state.items.push({ id, category, name, current, min, unit });
+  if (current < min) selectedOrderIds.add(id);
+  saveState();
+  closeModal('add-modal');
+  renderInventory();
+}
+
+function openBackupModal() {
+  const fileInput = document.getElementById('backup-file-input');
+  if (fileInput) fileInput.value = '';
+  document.getElementById('backup-json').value = JSON.stringify(state, null, 2);
+  document.getElementById('backup-modal').classList.add('open');
+}
+
+function downloadBackupFile() {
+  const jsonText = JSON.stringify(state, null, 2);
+  const blob = new Blob([jsonText], { type: 'application/json;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+
+  const d = new Date();
+  const datePart = getTodayStr().replace(/-/g, '');
+  const timePart = `${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}`;
+  const roomTag = (activeSyncConfig && activeSyncConfig.code) ? `_${activeSyncConfig.code}` : '';
+
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `汰換案庫存備份${roomTag}_${datePart}_${timePart}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+
+  showToast(`✅ 已下載備份檔（${a.download}）`);
+}
+
+function handleBackupFileSelect(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    document.getElementById('backup-json').value = e.target.result || '';
+    showToast(`📂 已載入「${file.name}」，請按「匯入覆蓋」套用`);
+  };
+  reader.readAsText(file, 'utf-8');
+}
+
+function copyBackup() {
+  navigator.clipboard.writeText(document.getElementById('backup-json').value);
+  alert('已複製 JSON 備份資料！');
+}
+
+function restoreBackup() {
+  try {
+    const parsed = JSON.parse(document.getElementById('backup-json').value);
+    if (!parsed || !Array.isArray(parsed.items)) throw new Error('格式錯誤');
+    state = normalizeParsedState(parsed);
+    orderInitialized = false;
+    customOrderQtys = {};
+    saveState();
+    closeModal('backup-modal');
+    renderInventory();
+    alert('還原成功！');
+  } catch (e) {
+    alert('JSON 格式有誤，請檢查後再試。');
+  }
+}
+
+// 啟動系統
+loadState();
+initFirebaseAndAutoSync();
+document.getElementById('batch-date').value = getTodayStr();
+document.getElementById('in-date').value = getTodayStr();
+document.getElementById('in-order-id').value = suggestNextReceivingOrderId(getTodayStr());
+updateBatchInBadge();
+renderInventory();
+</script>
+</body>
+</html>
